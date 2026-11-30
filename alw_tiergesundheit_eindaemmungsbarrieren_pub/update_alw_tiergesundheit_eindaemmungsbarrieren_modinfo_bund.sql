@@ -3,7 +3,6 @@ INSERT INTO alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.modinfo (
     t_createdate,
     t_user,
     tiergsndht_mmngsbrrren_modinfo
-    tiergsndht_mmngsbrrren_modinfo
 )
 SELECT
     CURRENT_TIMESTAMP,
