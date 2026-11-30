@@ -5,7 +5,7 @@ import java.io.File
 
 apply plugin: 'ch.so.agi.gretl'
 
-defaultTasks 'UpdateModInfoPub'
+defaultTasks 'UpdateModInfoPub', 'UpdateModInfoBund'
 
 def xtfFile = file("$buildDir/alw_tiergesundheit_eindaemmung_v1.xtf")
 
@@ -53,4 +53,30 @@ task UpdateModInfoPub(type: SqlExecutor){
     database = [dbUriPub, dbUserPub, dbPwdPub]
     sqlFiles = files('alw_eindaemmungsbarrieren_modinfo.sql')
 }
+
+/* Daten für Datenabgabe an Bund in Schema alw_tiergesundheit_eindaemmungsbarrieren_bund übertragen
+*/
+task deleteMassnahmenBund(type: SqlExecutor){
+    description = 'Löscht die Massnahmen in der Edit-DB, Schema alw_tiergesundheit_eindaemmungsbarrieren_bund_v1'
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    sqlFiles = files('delete_alw_eindaemmungsbarrieren_bund.sql')
+}
+
+task transferMassnahmenBund(type: Db2Db) {
+    dependsOn deleteMassnahmenBund
+    sourceDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    targetDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    transferSets = [
+            new TransferSet('alw_eindaemmungsbarrieren_bund.sql', 'alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.contnmntwthnstate_containmentbarriergap', false)
+    ];
+}
+
+task UpdateModInfoBund(type: SqlExecutor){
+    dependsOn transferMassnahmenBund
+    description = 'Erstellt die Einträge in der Struktur ModInfo. Diese können beim Erfassen via Web GIS Client nicht miterfasst werden.'
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    sqlFiles = files('update_alw_tiergesundheit_eindaemmungsbarrieren_modinfo_bund.sql')
+}
+
+
 
