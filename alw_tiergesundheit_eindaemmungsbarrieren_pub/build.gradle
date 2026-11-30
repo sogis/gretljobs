@@ -5,7 +5,7 @@ import java.io.File
 
 apply plugin: 'ch.so.agi.gretl'
 
-defaultTasks 'UpdateModInfoPub, deleteMassnahmenBund'
+defaultTasks 'UpdateModInfoPub, UpdateModInfoBund'
 
 def xtfFile = file("$buildDir/alw_tiergesundheit_eindaemmung_v1.xtf")
 
