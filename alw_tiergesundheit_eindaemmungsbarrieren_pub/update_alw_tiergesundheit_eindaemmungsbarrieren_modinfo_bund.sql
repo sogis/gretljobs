@@ -3,6 +3,7 @@ INSERT INTO alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.modinfo (
     t_createdate,
     t_user,
     tiergsndht_mmngsbrrren_modinfo
+    tiergsndht_mmngsbrrren_modinfo
 )
 SELECT
     CURRENT_TIMESTAMP,
@@ -13,5 +14,5 @@ FROM alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.contnmntwthnstate_containm
 WHERE NOT EXISTS (
     SELECT 1
     FROM alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.modinfo m
-    WHERE m.tiergsndht_mmngsbrrren_modinfo = h.t_id
+    WHERE m.contnmntwthnmntbrrrgap_modinfo = h.t_id
 );
