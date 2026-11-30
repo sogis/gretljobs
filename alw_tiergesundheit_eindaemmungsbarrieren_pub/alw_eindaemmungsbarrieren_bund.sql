@@ -37,7 +37,10 @@ SELECT
 	requiredmaterialg3,
 	requiredmaterialg4,
 	comments,
-	closurepriority
+	closurepriority,
+	t_lastchange,
+	t_createdate,
+	t_user
 FROM
     alw_tiergesundheit_eindaemmungsbarrieren_v2.tiergesundheit_eindaemmungsbarrieren
 ;
