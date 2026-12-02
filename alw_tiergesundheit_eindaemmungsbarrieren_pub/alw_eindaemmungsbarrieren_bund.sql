@@ -6,8 +6,34 @@ SELECT
 	location,
 	locationdescription,
 	astraobjectnumber,
-	closurerequiredstatus,
-	structuralclosurepossiblestatus,
+	CASE
+	    WHEN closurerequiredstatus = 'Required'
+	    THEN 'Required'
+	    WHEN closurerequiredstatus = 'NotRequiredImpassableStructure'
+	    THEN 'NotRequiredImpassableStructure'
+	    WHEN closurerequiredstatus = 'NotRequiredLake5kmWide'
+	    THEN 'NotRequiredLake5kmWide'
+	    WHEN closurerequiredstatus = 'NotRequiredImpassableNaturalBarrier'
+	    THEN 'NotRequiredImpassableNaturalBarrier'
+	    WHEN closurerequiredstatus = 'NotRequiredRoad10000VehiclesDay'
+	    THEN 'NotRequiredRoad10000VehiclesDay'
+	    WHEN closurerequiredstatus = 'Pendent'
+	    THEN 'Required'
+	END AS closurerequiredstatus,
+	CASE
+		WHEN structuralclosurepossiblestatus = 'Possible'
+		THEN 'Possible'
+		WHEN structuralclosurepossiblestatus = 'NotPossibleRailUnderpass'
+		THEN 'NotPossibleRailUnderpass'
+		WHEN structuralclosurepossiblestatus = 'NotPossibleStreamOrLake'
+		THEN 'NotPossibleStreamOrLake'
+		WHEN structuralclosurepossiblestatus = 'NotPossibleRoad10000VehiclesDay'
+		THEN 'NotPossibleRoad10000VehiclesDay'
+		WHEN structuralclosurepossiblestatus = 'PartiallyPossible'
+		THEN 'PartiallyPossible'
+		WHEN structuralclosurepossiblestatus = 'Pendent'
+		THEN 'Possible'
+	END AS structuralclosurepossiblestatus,
 	attachmentspath,
 	alternativecanalfencingbothsides,
 	alternativewildlifecameramonitoring,
