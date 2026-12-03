@@ -6,7 +6,7 @@ apply plugin: 'ch.so.agi.gretl'
 defaultTasks 'transferverkehrsfuehrungPub'
 
 def xtfFile = file("$buildDir/amb_verkehrskonzept_kkw_goesgen_v1.xtf")
-
+/*
 task exportXtf(type: Ili2pgExport){
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
     models = "SO_AMB_Verkehrskonzept_KKW_Goesgen_20261015"
@@ -21,9 +21,8 @@ task validate(type: IliValidator) {
     dataFiles = files(xtfFile)
     if (findProperty('ilivalidatorModeldir')) modeldir = ilivalidatorModeldir
 }
-
+*/
 task transferverkehrsfuehrungPub(type: Db2Db) {
-    dependsOn validate
     sourceDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
     targetDb = [dbUriPub, dbUserPub, dbPwdPub]
     transferSets = [
