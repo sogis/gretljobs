@@ -1,0 +1,3 @@
+DELETE from alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.modinfo;
+
+DELETE from alw_tiergesundheit_eindaemmungsbarrieren_bund_v1.contnmntwthnstate_containmentbarriergap;
