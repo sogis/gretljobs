@@ -180,7 +180,7 @@ SELECT
 	 	WHEN schdstfflstt_bden_stahlmast.radius = 'm_25' 
 			THEN 'Übertragungsleitungsmast vor 1970 erbaut'
 		WHEN schdstfflstt_bden_stahlmast.radius = 'm_8'
-			THEN 'Übertragungsleitungsmast nach 1970 erbaut / Radius reduziert nach Bodenuntersuchung'
+			THEN 'Radius festgelegt anhand von Bodenuntersuchungen'
 	END AS trennkriterium_oeffentlich,
 	'Verwitterung / Abrieb Korrosionsschutz' AS belastungsursache_oeffentlich
 FROM
