@@ -6,7 +6,7 @@ apply plugin: 'ch.so.agi.gretl'
 def xtfFile = files("${buildDir}/exportData.xtf")
 
 defaultTasks 'updateTxtValues'
-/*
+
 tasks.register('exportData', Ili2pgExport) {
     description = ""
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
@@ -20,9 +20,9 @@ tasks.register('validateXTF', IliValidator) {
     models = 'SO_AWJF_NaiS_Schutzwald_20261116'
     dataFiles = xtfFile
 }
-*/
+
 tasks.register('transferData', Db2Db) {
-    /*dependsOn 'validateXTF'*/
+    dependsOn 'validateXTF'
     sourceDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
     targetDb = [dbUriPub, dbUserPub, dbPwdPub]
     transferSets = [
