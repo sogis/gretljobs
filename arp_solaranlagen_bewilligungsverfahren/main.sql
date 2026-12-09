@@ -400,7 +400,13 @@ objektinfo AS (
                             'Abkuerzung',   de.Abkuerzung,
                             'Nummer',       de.OffizielleNr,
                             'Datum',        de.publiziertAb,
-                            'Rechtsstatus', de.Rechtsstatus,
+                            'Rechtsstatus', CASE de.Rechtsstatus
+                                WHEN 'AenderungMitVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                WHEN 'AenderungOhneVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                ELSE de.Rechtsstatus
+                            END,
                             'Link',         de.TextimWeb
                         )
                     )
@@ -447,7 +453,13 @@ objektinfo AS (
                             'Abkuerzung',   de.Abkuerzung,
                             'Nummer',       de.OffizielleNr,
                             'Datum',        de.publiziertAb,
-                            'Rechtsstatus', de.Rechtsstatus,
+                            'Rechtsstatus', CASE de.Rechtsstatus
+                                WHEN 'AenderungMitVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                WHEN 'AenderungOhneVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                ELSE de.Rechtsstatus
+                            END,
                             'Link',         de.TextimWeb
                         )
                     )
@@ -494,7 +506,13 @@ objektinfo AS (
                             'Abkuerzung',   de.Abkuerzung,
                             'Nummer',       de.OffizielleNr,
                             'Datum',        de.publiziertAb,
-                            'Rechtsstatus', de.Rechtsstatus,
+                            'Rechtsstatus', CASE de.Rechtsstatus
+                                WHEN 'AenderungMitVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                WHEN 'AenderungOhneVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                ELSE de.Rechtsstatus
+                            END,
                             'Link',         de.TextimWeb
                         )
                     )
@@ -541,7 +559,13 @@ objektinfo AS (
                             'Abkuerzung',   de.Abkuerzung,
                             'Nummer',       de.OffizielleNr,
                             'Datum',        de.publiziertAb,
-                            'Rechtsstatus', de.Rechtsstatus,
+                            'Rechtsstatus', CASE de.Rechtsstatus
+                                WHEN 'AenderungMitVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                WHEN 'AenderungOhneVorwirkung'
+                                    THEN 'laufendeAenderung'
+                                ELSE de.Rechtsstatus
+                            END,
                             'Link',         de.TextimWeb
                         )
                     )
