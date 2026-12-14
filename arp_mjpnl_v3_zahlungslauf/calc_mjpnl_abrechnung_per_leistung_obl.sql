@@ -55,7 +55,7 @@ united_obl_leistungen AS (
         grundbeitrag_baum_anzahl AS anzahl_einheiten,
         -- hier wird der betrag anhand der anzahl und des einheitsbetrag kalkuliert,
         -- um ungleichheiten mit früheren erntepflicht und ökoplus berechnungen abzufangen
-        betrag_per_einheit*anzahl_einheiten AS betrag_total,
+        30*grundbeitrag_baum_anzahl AS betrag_total,
         kantonsintern
     FROM
         alle_obl
@@ -118,7 +118,7 @@ united_obl_leistungen AS (
         'per_stueck' AS abgeltungsart,
         10 AS betrag_per_einheit,
         grundbeitrag_baum_anzahl AS anzahl_einheiten,
-        beitrag_oekomaxi_total AS betrag_total,
+        10*grundbeitrag_baum_anzahl AS betrag_total,
         kantonsintern
     FROM
         alle_obl
