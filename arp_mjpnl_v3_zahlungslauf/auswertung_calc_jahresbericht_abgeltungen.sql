@@ -26,16 +26,12 @@ beurteilungs_metainfo_baeume AS (
    SELECT vereinbarung, beurteilungsdatum,
    grundbeitrag_baum_anzahl,
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_erntepflicht_anzahl,
-   beitrag_oekoplus_anzahl,
    beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_hostet
 	UNION 
    SELECT vereinbarung, beurteilungsdatum, 
    grundbeitrag_baum_anzahl,
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_erntepflicht_anzahl,
-   beitrag_oekoplus_anzahl,
    beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_obl
 )
@@ -58,8 +54,8 @@ SELECT
     end) as laufmeter,
 	SUM(COALESCE(bae.grundbeitrag_baum_anzahl, 0)) as baeume_total,
 	SUM(COALESCE(bae.beitrag_baumab40cmdurchmesser_anzahl, 0)) as baeume_baumab40cmdurchmesser_total,
-	SUM(COALESCE(bae.beitrag_erntepflicht_anzahl, 0)) as baeume_erntepflicht_total,
-	SUM(COALESCE(bae.beitrag_oekoplus_anzahl, 0)) as baeume_oekoplus_total,
+	SUM(COALESCE(bae.grundbeitrag_baum_anzahl, 0)) as baeume_erntepflicht_total,
+	SUM(COALESCE(bae.grundbeitrag_baum_anzahl, 0)) as baeume_oekoplus_total,
 	SUM(COALESCE(bae.beitrag_oekomaxi_anzahl, 0)) as baeume_oekomaxi_total,
 	SUM(COALESCE(lstg.betrag_total,0)) as betrag_total,
 	count(DISTINCT gemeinde.bfs_gemeindenummer) as anzahl_gemeinden

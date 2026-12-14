@@ -51,7 +51,7 @@ united_obl_leistungen AS (
         beurteilung_vereinbarung AS vereinbarung,
         'OBL: Grundbeitrag' AS leistung_beschrieb,
         'per_stueck' AS abgeltungsart,
-        10 AS betrag_per_einheit,
+        30 AS betrag_per_einheit,
         grundbeitrag_baum_anzahl AS anzahl_einheiten,
         grundbeitrag_baum_total AS betrag_total,
         kantonsintern
@@ -75,38 +75,6 @@ united_obl_leistungen AS (
         alle_obl
     WHERE
         beitrag_baumab40cmdurchmesser_anzahl > 0
-
-    UNION
-
-    SELECT -- OBL: Erntepflicht
-        beurteilung_t_basket AS t_basket,
-        beurteilung_vereinbarung AS vereinbarung,
-        'OBL: Erntepflicht' AS leistung_beschrieb,
-        'per_stueck' AS abgeltungsart,
-        10 AS betrag_per_einheit,
-        beitrag_erntepflicht_anzahl AS anzahl_einheiten,
-        beitrag_erntepflicht_total AS betrag_total,
-        kantonsintern
-    FROM
-        alle_obl
-    WHERE
-        beitrag_erntepflicht_anzahl > 0
-
-    UNION
-
-    SELECT -- OBL: Öko Plus
-        beurteilung_t_basket AS t_basket,
-        beurteilung_vereinbarung AS vereinbarung,
-        'OBL: Öko Plus' AS leistung_beschrieb,
-        'per_stueck' AS abgeltungsart,
-        10 AS betrag_per_einheit,
-        beitrag_oekoplus_anzahl AS anzahl_einheiten,
-        beitrag_oekoplus_total AS betrag_total,
-        kantonsintern
-    FROM
-        alle_obl
-    WHERE
-        beitrag_oekoplus_anzahl > 0
 
     UNION
     

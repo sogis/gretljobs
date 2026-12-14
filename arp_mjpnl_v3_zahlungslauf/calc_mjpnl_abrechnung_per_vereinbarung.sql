@@ -42,18 +42,14 @@ beurteilungs_metainfo_wiesen AS (
 ),
 beurteilungs_metainfo_baeume AS (
 	SELECT vereinbarung, beurteilungsdatum,
-   -- grundbeitrag_baum_anzahl,
+   grundbeitrag_baum_anzahl,
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_erntepflicht_anzahl,
-   beitrag_oekoplus_anzahl,
    beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_hostet
 	UNION 
 	SELECT vereinbarung, beurteilungsdatum, 
-   -- grundbeitrag_baum_anzahl,
+   grundbeitrag_baum_anzahl
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_erntepflicht_anzahl,
-   beitrag_oekoplus_anzahl,
    beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_obl
 ),
@@ -128,8 +124,8 @@ SELECT
   COALESCE(bw.bewirtschaftabmachung_herbstschnitt, FALSE) as bewirtschaftabmachung_herbstschnitt,
   COALESCE(bw.bewirtschaftabmachung_herbstweide, FALSE) as bewirtschaftabmachung_herbstweide,
   COALESCE(bae.beitrag_baumab40cmdurchmesser_anzahl, 0) as anzahl_baeume_baumab40cmdurchmesser,
-  COALESCE(bae.beitrag_erntepflicht_anzahl, 0) as anzahl_baeume_erntepflicht,
-  COALESCE(bae.beitrag_oekoplus_anzahl, 0) as anzahl_baeume_oekoplus,
+  COALESCE(bae.grundbeitrag_baum_anzahl, 0) as anzahl_baeume_erntepflicht,
+  COALESCE(bae.grundbeitrag_baum_anzahl, 0) as anzahl_baeume_oekoplus,
   COALESCE(bae.beitrag_oekomaxi_anzahl, 0) as anzahl_baeume_oekomaxi,
   COALESCE(hk.bewirtschaftung_lebhag_laufmeter, 0) as laufmeter,
   vbg.t_id AS vereinbarung,
@@ -181,7 +177,7 @@ FROM
   GROUP BY vbg.t_id, vbg.vereinbarungs_nr, vbg.gelan_bewe_id, vbg.gb_nr, vbg.flurname, vbg.kultur_id, vbg.gemeinde, vbg.flaeche,
            lstg.auszahlungsjahr, 
            bw.bewirtschaftabmachung_schnittzeitpunkt_1, bw.bewirtschaftabmachung_messerbalkenmaehgeraet, bw.bewirtschaftabmachung_emdenbodenheu, bw.bewirtschaftabmachung_emdenbodenheu_nachbedarf, bw.bewirtschaftabmachung_rueckzugstreifen, bw.bewirtschaftabmachung_herbstschnitt, bw.bewirtschaftabmachung_herbstweide,
-           bae.beitrag_baumab40cmdurchmesser_anzahl, bae.beitrag_erntepflicht_anzahl, bae.beitrag_oekoplus_anzahl, bae.beitrag_oekomaxi_anzahl, hk.bewirtschaftung_lebhag_laufmeter
+           bae.beitrag_baumab40cmdurchmesser_anzahl, bae.grundbeitrag_baum_anzahl, bae.beitrag_oekomaxi_anzahl, hk.bewirtschaftung_lebhag_laufmeter
   ORDER BY  vbg.vereinbarungs_nr ASC
   ;
   
