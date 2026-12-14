@@ -10,90 +10,145 @@ import java.nio.file.Paths
 
 apply plugin: 'ch.so.agi.gretl'
 
-defaultTasks 'importDataToV3'
+defaultTasks 'importAuswertungToV3'
 
 def dB_Schema_MJPNL_v2 = "arp_mjpnl_v2"
 def dB_Schema_MJPNL_v3 = "arp_mjpnl_v3"
 
 def mjpnlDataFile = file('mjpnldata.xtf')
+def auswertungDataFile = file('mjpnlauswertung.xtf')
 def trafoFile = file('mjpnltrafo.xslt')
-def trafoFileContent = """<xsl:stylesheet
+def trafoFileContent = '''<xsl:stylesheet
         xmlns="http://www.interlis.ch/INTERLIS2.3"
         xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
         xmlns:ili="http://www.interlis.ch/INTERLIS2.3"
         exclude-result-prefixes="ili"
         version="1.0">
 
-    <!-- generic template for all nodes -->
-    <xsl:template match="@*|node()">
-        <xsl:copy>
-            <xsl:apply-templates select="@*|node()"/>
-        </xsl:copy>
+    <!-- index of all objects by TID (avoids full document scans) -->
+    <xsl:key name="tid" match="*[@TID]" use="@TID"/>
+
+    <!-- generic template for all non-element nodes -->
+    <xsl:template match="@*|text()|comment()|processing-instruction()">
+        <xsl:copy/>
     </xsl:template>
 
     <!-- model needs to be renamed in MODEL -->
-    <xsl:template match="ili:MODEL">
+    <xsl:template match="*">
         <xsl:choose>
-            <xsl:when test="@NAME='SO_ARP_MJPNL_20201026'">
-                <MODEL NAME="SO_ARP_MJPNL_20240606" VERSION="2024-06-06" URI="{@URI}"/>
+            <xsl:when test="starts-with(local-name(), 'SO_ARP_MJPNL_20240606')">
+                <xsl:element name="SO_ARP_MJPNL_20261212{substring-after(local-name(), 'SO_ARP_MJPNL_20240606')}">
+                    <xsl:apply-templates select="@*|node()"/>
+                </xsl:element>
             </xsl:when>
             <xsl:otherwise>
-                <xsl:copy-of select="."/>
+                <xsl:copy>
+                    <xsl:apply-templates select="@*|node()"/>
+                </xsl:copy>
             </xsl:otherwise>
         </xsl:choose>
     </xsl:template>
 
-    <!-- elements need to be renamed with new model name -->
-    <xsl:template match="*[starts-with(local-name(), 'SO_ARP_MJPNL_20201026')]">
-        <xsl:choose>
-            <!-- Beurteilung_ALR_Saum and Beurteilung_ALR_Buntbrache it should receive a child with a default value (since this is mandatory in the new model) -->
-            <xsl:when test="local-name()='SO_ARP_MJPNL_20201026.MJPNL.Beurteilung_ALR_Saum' or local-name()='SO_ARP_MJPNL_20201026.MJPNL.Beurteilung_ALR_Buntbrache' or local-name()='SO_ARP_MJPNL_20201026.MJPNL.Beurteilung_Hecke'">
-                <xsl:choose>
-                    <xsl:when test="local-name()='SO_ARP_MJPNL_20201026.MJPNL.Beurteilung_ALR_Saum'">
-                        <SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum>
-                            <xsl:apply-templates select="@*|node()"/>
-                            <Einstiegskriterium_Abgeltung_ha>0.00</Einstiegskriterium_Abgeltung_ha>
-                        </SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum>
-                    </xsl:when>
-                    <xsl:when test="local-name()='SO_ARP_MJPNL_20201026.MJPNL.Beurteilung_ALR_Buntbrache'">
-                        <SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache>
-                            <xsl:apply-templates select="@*|node()"/>
-                            <Einstiegskriterium_Abgeltung_ha>0.00</Einstiegskriterium_Abgeltung_ha>
-                        </SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache>
-                    </xsl:when>
-                    <xsl:otherwise>
-                        <SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_Hecke>
-                            <xsl:apply-templates select="@*|node()"/>
-                            <Bewirtschaftung_Lebhag_Geschnitten>false</Bewirtschaftung_Lebhag_Geschnitten>
-                            <Bewirtschaftung_Lebhag_Grenzhag>false</Bewirtschaftung_Lebhag_Grenzhag>
-                        </SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_Hecke>
-                    </xsl:otherwise>
-                </xsl:choose>
-            </xsl:when>
-            <!-- otherwise just rename-->
-            <xsl:otherwise>
-                <xsl:element name="SO_ARP_MJPNL_20240606{substring-after(local-name(), 'SO_ARP_MJPNL_20201026')}">
-                    <xsl:apply-templates select="@*|node()"/>
-                </xsl:element>
-            </xsl:otherwise>
-        </xsl:choose>
+    <!-- model needs to be renamed in MODEL -->
+    <xsl:template match="ili:MODEL[@NAME='SO_ARP_MJPNL_20240606']">
+        <MODEL NAME="SO_ARP_MJPNL_20261212" VERSION="2026-12-12" URI="{@URI}"/>
     </xsl:template>
 
     <!-- BID values need to be changed -->   
     <xsl:template match="ili:DATASECTION/*/@BID">
         <xsl:attribute name="BID">
-            <xsl:value-of select="concat('SO_ARP_MJPNL_20240606', substring-after(., 'SO_ARP_MJPNL_20201026'))"/>            
+            <xsl:value-of select="concat('SO_ARP_MJPNL_20261212', substring-after(., 'SO_ARP_MJPNL_20240606'))"/>            
         </xsl:attribute>
     </xsl:template>
 
+    <!-- Vereinbarung.ist_Verbundvereinbarung default false -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Vereinbarung/ili:Flaeche">
+        <xsl:copy-of select="."/>
+        <ist_Verbundvereinbarung>false</ist_Verbundvereinbarung>
+    </xsl:template>
+
+    <!-- Beurteilung_ALR_Buntbrache: Einstiegskriterium_kein_Eingriff_April_bis_Juli und Nachfolgeflaechen_besprechen default true -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Einstiegskriterium_Monitoring_durch_Bewirtschafter">
+        <xsl:copy-of select="."/>
+        <Einstiegskriterium_kein_Eingriff_April_bis_Juli>true</Einstiegskriterium_kein_Eingriff_April_bis_Juli>
+        <Einstiegskriterium_Nachfolgeflaechen_besprechen>true</Einstiegskriterium_Nachfolgeflaechen_besprechen>
+    </xsl:template>
+
+    <!-- Beurteilung_ALR_Saum: Einstiegskriterium_kein_Eingriff_April_bis_Juli default true -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum/ili:Einstiegskriterium_Monitoring_durch_Bewirtschafter">
+        <xsl:copy-of select="."/>
+        <Einstiegskriterium_kein_Eingriff_April_bis_Juli>true</Einstiegskriterium_kein_Eingriff_April_bis_Juli>
+    </xsl:template>
+
+    <!-- Beurteilung_ALR: Einstiegskriterien Strukturelemente_Erdhaufen, Strukturelemente_Erdhaufen_Abgeltung_pauschal and Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen are removed -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Strukturelemente_Erdhaufen
+                       | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Strukturelemente_Erdhaufen_Abgeltung_pauschal
+                       | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen
+                       | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum/ili:Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen
+                       | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum/ili:Einstiegskriterium_Mindestdauer_Artenschutz_Fauna"/>
+
+    <!-- If Beitrag_OekoMaxi_Anzahl bigger 0 is Beitrag_OekoMaxi set true, otherwise false -->
+    <xsl:template match="ili:Beitrag_OekoMaxi_Anzahl">
+        <Beitrag_OekoMaxi>
+            <xsl:choose>
+                <xsl:when test="number(.) &gt; 0">true</xsl:when>
+                <xsl:otherwise>false</xsl:otherwise>
+            </xsl:choose>
+        </Beitrag_OekoMaxi>
+    </xsl:template>
+
+    <!-- Foto_Beurteilung -> Foto_Vereinbarung -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Foto/ili:Beurteilung">
+        <!-- get TID of beurteilung -->
+        <xsl:variable name="beurteilungTid" select="@REF"/>
+        <!-- get beurteilung -->
+        <xsl:variable name="beurteilung" select="key('tid', $beurteilungTid)"/>
+        <!-- write vereinbarung of beurteilung into foto -->
+        <Vereinbarung REF="{$beurteilung/ili:Vereinbarung/@REF}"/>
+    </xsl:template>
+
+    <!-- Enum Mirabelle, Zwetschge -> Pflaume_Zwetschge_Mirabelle_Reineclaude -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Baum/ili:Baumart[. = 'Mirabelle' or . = 'Zwetschge']">
+        <Baumart>Pflaume_Zwetschge_Mirabelle_Reineclaude</Baumart>
+    </xsl:template>
+
+
+    <!-- Get ***{"meter":<number>,"grenze":<true/false>}*** and write into Laufmeter and istGrenze.
+    - Get what is in ***{ and }***
+    - Parse meter and grenze from structure
+    - Fill up Laufmeter and istGrenze
+    - Remove Structure from Bemerkung
+    -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Vereinbarung/ili:Bemerkung[contains(., '***{') and contains(substring-after(., '***{'), '}***')]">
+        <xsl:variable name="before" select="substring-before(., '***{')"/>
+        <xsl:variable name="afterbefore" select="substring-after(., '***{')"/>
+        <xsl:variable name="after" select="substring-after($afterbefore, '}***')"/>
+        <xsl:variable name="jsonstructure" select="translate(substring-before($afterbefore, '}***'), ' &#9;&#10;&#13;', '')"/>
+
+        <xsl:variable name="meter" select="substring-before(concat(substring-after($jsonstructure, '&quot;meter&quot;:'), ','), ',')"/>
+        <xsl:variable name="grenze" select="substring-before(concat(substring-after($jsonstructure, '&quot;grenze&quot;:'), ','), ',')"/>
+
+        <!-- remove old json structure -->
+        <xsl:if test="normalize-space(concat($before, $after)) != ''">
+            <Bemerkung><xsl:value-of select="concat($before, $after)"/></Bemerkung>
+        </xsl:if>
+        <!-- add Laufmeter -->
+        <xsl:if test="$meter != ''">
+            <Laufmeter><xsl:value-of select="$meter"/></Laufmeter>
+        </xsl:if>
+        <!-- add istGrenze -->
+        <xsl:if test="$grenze != ''">
+            <istGrenze><xsl:value-of select="$grenze"/></istGrenze>
+        </xsl:if>
+    </xsl:template>
 </xsl:stylesheet>
-"""
+'''
 
 task writeTrafoFile () {
     trafoFile.write(trafoFileContent,'utf-8') 
 }
 
-task exportDataFromV1(type: Ili2pgExport, dependsOn: writeTrafoFile) {
+task exportDataFromV2(type: Ili2pgExport, dependsOn: writeTrafoFile) {
     description = "Exportiert die MJPNL Daten aus v2"
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
     dbschema = dB_Schema_MJPNL_v2
@@ -104,14 +159,14 @@ task exportDataFromV1(type: Ili2pgExport, dependsOn: writeTrafoFile) {
     models = "SO_ARP_MJPNL_20240606"
 }
 
-task transformTheData(type: XslTransformer, dependsOn: exportDataFromV1) {
+task transformTheData(type: XslTransformer, dependsOn: exportDataFromV2) {
     description = "Transformiert die MJPNL Daten von v2 in v3 Format"
     xslFile = trafoFile
     xmlFile = mjpnlDataFile
     outDirectory = file(".")
 }
 
-task importDataToV2(type: Ili2pgReplace, dependsOn: transformTheData) {
+task importDataToV3(type: Ili2pgReplace, dependsOn: transformTheData) {
     description = 'Importiert die MJPNL Daten in v3'
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
     dbschema = dB_Schema_MJPNL_v3
@@ -119,5 +174,34 @@ task importDataToV2(type: Ili2pgReplace, dependsOn: transformTheData) {
     topics = "SO_ARP_MJPNL_20261212.MJPNL"
     dataset = "MJPNL"
     dataFile = mjpnlDataFile
+    models = "SO_ARP_MJPNL_20261212"
+}
+
+task exportAuswertungFromV2(type: Ili2pgExport, dependsOn: importDataToV3) {
+    description = "Exportiert die Auswertung Daten aus v2"
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    dbschema = dB_Schema_MJPNL_v2
+    disableValidation = true
+    topics = "SO_ARP_MJPNL_20240606.Auswertung"
+    dataset = 'MJPNL_Auswertung'
+    dataFile = auswertungDataFile
+    models = "SO_ARP_MJPNL_20240606"
+}
+
+task transformTheAuswertung(type: XslTransformer, dependsOn: exportAuswertungFromV2) {
+    description = "Transformiert die Auswertung Daten von v2 in v3 Format"
+    xslFile = trafoFile
+    xmlFile = auswertungDataFile
+    outDirectory = file(".")
+}
+
+task importAuswertungToV3(type: Ili2pgReplace, dependsOn: transformTheAuswertung) {
+    description = 'Importiert die Auswertung Daten in v3'
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    dbschema = dB_Schema_MJPNL_v3
+    disableValidation = true
+    topics = "SO_ARP_MJPNL_20261212.Auswertung"
+    dataset = "MJPNL_Auswertung"
+    dataFile = auswertungDataFile
     models = "SO_ARP_MJPNL_20261212"
 }
