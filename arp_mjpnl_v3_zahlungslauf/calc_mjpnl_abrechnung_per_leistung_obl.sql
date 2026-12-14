@@ -83,7 +83,7 @@ united_obl_leistungen AS (
     SELECT -- OBL: Öko Maxi
         beurteilung_t_basket AS t_basket,
         beurteilung_vereinbarung AS vereinbarung,
-        left(('OBL: Öko Maxi(' ||
+        left(('OBL: Öko Maxi (' ||
                 (SELECT CONCAT_WS(', ',
                     CASE WHEN anzahl_kleinstruktur_sandhaufen>0 THEN 'Kl-Struktur Sandhaufen:'||anzahl_kleinstruktur_sandhaufen END,
                     CASE WHEN anzahl_kleinstruktur_trockensteinmauer>0 THEN 'Kl-Struktur Trockensteinmauer:'||anzahl_kleinstruktur_trockensteinmauer END,
