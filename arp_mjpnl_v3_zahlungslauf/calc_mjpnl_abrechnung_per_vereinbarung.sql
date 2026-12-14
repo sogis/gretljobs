@@ -44,13 +44,13 @@ beurteilungs_metainfo_baeume AS (
 	SELECT vereinbarung, beurteilungsdatum,
    grundbeitrag_baum_anzahl,
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_oekomaxi_anzahl
+   ( case when beitrag_oekomaxi IS TRUE then grundbeitrag_baum_anzahl else 0 ) as beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_hostet
 	UNION 
 	SELECT vereinbarung, beurteilungsdatum, 
    grundbeitrag_baum_anzahl
    beitrag_baumab40cmdurchmesser_anzahl,
-   beitrag_oekomaxi_anzahl
+   ( case when beitrag_oekomaxi IS TRUE then grundbeitrag_baum_anzahl else 0 ) as beitrag_oekomaxi_anzahl
    FROM ${DB_Schema_MJPNL}.mjpnl_beurteilung_obl
 ),
 beurteilungs_metainfo_hecke AS (

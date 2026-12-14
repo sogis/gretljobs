@@ -53,7 +53,9 @@ united_obl_leistungen AS (
         'per_stueck' AS abgeltungsart,
         30 AS betrag_per_einheit,
         grundbeitrag_baum_anzahl AS anzahl_einheiten,
-        grundbeitrag_baum_total AS betrag_total,
+        -- hier wird der betrag anhand der anzahl und des einheitsbetrag kalkuliert,
+        -- um ungleichheiten mit früheren erntepflicht und ökoplus berechnungen abzufangen
+        betrag_per_einheit*anzahl_einheiten AS betrag_total,
         kantonsintern
     FROM
         alle_obl
@@ -84,13 +86,13 @@ united_obl_leistungen AS (
         'OBL: Öko Maxi' AS leistung_beschrieb,
         'per_stueck' AS abgeltungsart,
         10 AS betrag_per_einheit,
-        beitrag_oekomaxi_anzahl AS anzahl_einheiten,
+        grundbeitrag_baum_anzahl AS anzahl_einheiten,
         beitrag_oekomaxi_total AS betrag_total,
         kantonsintern
     FROM
         alle_obl
     WHERE
-        beitrag_oekomaxi_anzahl > 0
+        beitrag_oekomaxi IS TRUE
 )
 SELECT
     t_basket,
