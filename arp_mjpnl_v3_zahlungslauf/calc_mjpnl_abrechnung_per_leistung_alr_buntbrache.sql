@@ -107,8 +107,7 @@ united_alr_buntbrache_leistungen AS (
                 CASE WHEN strukturelemente_strauchgruppen THEN 'Strauchgruppen' END,
                 CASE WHEN strukturelemente_asthaufen_totholz THEN 'Asthaufen/Totholz' END,
                 CASE WHEN strukturelemente_steinhaufen THEN 'Steinhaufen' END,
-                CASE WHEN strukturelemente_schnittguthaufen THEN 'Schnittguthaufen' END,
-                CASE WHEN strukturelemente_erdhaufen THEN 'Erdhaufen' END
+                CASE WHEN strukturelemente_schnittguthaufen THEN 'Schnittguthaufen' END
             )) ||
         ')'
         AS leistung_beschrieb,
