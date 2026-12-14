@@ -183,7 +183,9 @@ FROM
   
 /* fkey update abrechnung_per_leistung zu abrechung_per_vereinbarung */  
 UPDATE ${DB_Schema_MJPNL}.mjpnl_abrechnung_per_leistung abr_lstg
-SET abrechnungpervereinbarung=abr_vbg.t_id
+SET 
+   abrechnungpervereinbarung=abr_vbg.t_id,
+   vereinbarungs_nr=abr_vbg.vereinbarungs_nr -- for information
 FROM
    ${DB_Schema_MJPNL}.mjpnl_vereinbarung vbg,
    ${DB_Schema_MJPNL}.mjpnl_abrechnung_per_vereinbarung abr_vbg

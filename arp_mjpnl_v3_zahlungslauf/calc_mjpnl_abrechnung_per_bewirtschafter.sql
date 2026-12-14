@@ -3,7 +3,7 @@
 
 INSERT INTO ${DB_Schema_MJPNL}.mjpnl_abrechnung_per_bewirtschafter 
 (t_basket, gelan_pid_gelan, gelan_person, gelan_ortschaft, gelan_iban, gelan_kreditor, betrag_total, betrag_ausbezahlt_total, betrag_ausbezahlt_an_dritte_total, betrag_abgeltungslos_total, status_abrechnung,
- datum_abrechnung, auszahlungsjahr, dateipfad_oder_url, erstellungsdatum, operator_erstellung, migriert)
+ datum_abrechnung, auszahlungsjahr, wiese, dateipfad_oder_url, erstellungsdatum, operator_erstellung, migriert)
 
 WITH gelan_persons AS (
 /* zuerst alle GELAN Personen filtern die eine aktive Vereinbarung haben oder eine mit bereits ausbezahlten Leistungen */
@@ -62,6 +62,7 @@ SELECT
      ELSE MAX(abrg_vbg.datum_abrechnung) 
    END AS datum_abrechnung,
    abrg_vbg.auszahlungsjahr,
+   bool_or(vbg.vereinbarungsart IN ('Wiese', 'WBL_Wiese')) AS wiese,
    'Migration' AS dateipfad_oder_url,
    COALESCE ( MAX(abrg_vbg.datum_abrechnung), now()::date ) AS erstellungsdatum,
    'Migration' AS operator_erstellung,
