@@ -44,14 +44,14 @@ SELECT
 	COUNT(vbg.vereinbarungs_nr) anzahl_vereinbarungen,
 	SUM(vbg.flaeche) as flaeche_total,
     SUM(
-    case when (string_to_array(vbg.bemerkung,'***'))[2] is json and json_typeof((string_to_array(vbg.bemerkung,'***'))[2]::json) = 'object' 
-    then ((string_to_array(vbg.bemerkung,'***'))[2]::jsonb->>'meter')::integer /
-        case when ((string_to_array(vbg.bemerkung,'***'))[2]::jsonb->>'grenze')::boolean is true
-        then 2
-        else 1
-        end
-    else 0
-    end) as laufmeter,
+        COALESCE(vbg.laufmeter, 0) /
+        (   -- halbiere wenn es sich um eine Grenze handelt, damit es nicht doppelt gezählt wird
+            case when vbg.istgrenze is true
+            then 2
+            else 1
+            end
+        )
+    ) as laufmeter,
 	SUM(COALESCE(bae.grundbeitrag_baum_anzahl, 0)) as baeume_total,
 	SUM(COALESCE(bae.beitrag_baumab40cmdurchmesser_anzahl, 0)) as baeume_baumab40cmdurchmesser_total,
 	SUM(COALESCE(bae.grundbeitrag_baum_anzahl, 0)) as baeume_erntepflicht_total,
