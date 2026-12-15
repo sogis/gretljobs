@@ -1,0 +1,38 @@
+import ch.so.agi.gretl.tasks.*
+import ch.so.agi.gretl.api.TransferSet
+
+apply plugin: 'ch.so.agi.gretl'
+
+description = 'Import DMAV und Rückbau nach DM01'
+
+defaultTasks 'transferAllData'
+
+def gemeinden = [2554]
+
+gemeinden.each { gemeinde ->
+
+    def deleteTask = tasks.register('deleteData_${gemeinde}', SqlExecutor) {
+        description = 'Löscht DM01-Daten für Gemeinde mit BFS-Nr'
+        database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+        sqlFiles = ['delete_agi_dm01avso24_nomenklatur.sql']
+        sqlParameters = [bfsnr_param: gemeinde as String]
+    }
+
+    def transferTask = tasks.register('transferData_${gemeinde}', SqlExecutor) {
+        description = 'Importiert DMAV-Daten für Gemeinde mit BFS-Nr'
+        dependsOn deleteTask
+        database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+        sqlFiles = ['insert_agi_dm01avso24_nomenklatur.sql']
+        sqlParameters = [bfsnr_param: gemeinde as String]
+    }
+}
+
+tasks.register('transferAllData') {
+    description = 'Verarbeitet alle freigeschalteten Gemeinden'
+
+    dependsOn {
+        gemeinden.collect { gemeinde ->
+            tasks.named('transferData_${gemeinde}')
+        }
+    }
+}
