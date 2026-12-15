@@ -127,6 +127,7 @@ SELECT
     probenahmestelle.bezeichnung AS standort_bezeichnung,
     probenahmestelle.kbs_nummer AS standort_kbs_nummer,
     beurteilungsklassen.beurteilungsklasse,
+    'Platzhalter' AS beurteilungsklasse_txt,
     coalesce(werte_pro_feldprobe.messwerte, '[]'::jsonb) AS messwerte,
     coalesce(werte_pro_feldprobe.werte_berechnet, '[]'::jsonb) AS werte_berechnet,
     feldprobe.grundwasserspiegel,
