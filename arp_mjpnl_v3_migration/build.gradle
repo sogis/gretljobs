@@ -72,6 +72,7 @@ def trafoFileContent = '''<xsl:stylesheet
         <xsl:copy-of select="."/>
         <Einstiegskriterium_kein_Eingriff_April_bis_Juli>true</Einstiegskriterium_kein_Eingriff_April_bis_Juli>
         <Einstiegskriterium_Nachfolgeflaechen_besprechen>true</Einstiegskriterium_Nachfolgeflaechen_besprechen>
+        <Einstiegskriterium_MinBreite_6m>true</Einstiegskriterium_MinBreite_6m>
     </xsl:template>
 
     <!-- Beurteilung_ALR_Saum: Einstiegskriterium_kein_Eingriff_April_bis_Juli default true -->
@@ -80,13 +81,14 @@ def trafoFileContent = '''<xsl:stylesheet
         <Einstiegskriterium_kein_Eingriff_April_bis_Juli>true</Einstiegskriterium_kein_Eingriff_April_bis_Juli>
     </xsl:template>
 
-    <!-- Beurteilung_ALR: Einstiegskriterien Strukturelemente_Erdhaufen, Strukturelemente_Erdhaufen_Abgeltung_pauschal and Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen are removed -->
+    <!-- Beurteilung_ALR: Einstiegskriterien Strukturelemente_Erdhaufen, Strukturelemente_Erdhaufen_Abgeltung_pauschal and Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen and MaxBreite_12m are removed -->
     <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Strukturelemente_Erdhaufen
                        | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Strukturelemente_Erdhaufen_Abgeltung_pauschal
                        | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen
+                       | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Buntbrache/ili:Einstiegskriterium_MaxBreite_12m
                        | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum/ili:Einstiegskriterium_Massnahmengebiet_FeldhasenLerchen
                        | ili:SO_ARP_MJPNL_20240606.MJPNL.Beurteilung_ALR_Saum/ili:Einstiegskriterium_Mindestdauer_Artenschutz_Fauna"/>
-
+ 
     <!-- If Beitrag_OekoMaxi_Anzahl bigger 0 is Beitrag_OekoMaxi set true, otherwise false -->
     <xsl:template match="ili:Beitrag_OekoMaxi_Anzahl">
         <Beitrag_OekoMaxi>
@@ -110,8 +112,11 @@ def trafoFileContent = '''<xsl:stylesheet
     <!-- Enum Mirabelle, Zwetschge -> Pflaume_Zwetschge_Mirabelle_Reineclaude -->
     <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Baum/ili:Baumart[. = 'Mirabelle' or . = 'Zwetschge']">
         <Baumart>Pflaume_Zwetschge_Mirabelle_Reineclaude</Baumart>
+    </xsl:template>    
+    <!-- Enum Nuss -> Walnuss -->
+    <xsl:template match="ili:SO_ARP_MJPNL_20240606.MJPNL.Baum/ili:Baumart[. = 'Nuss']">
+        <Baumart>Walnuss</Baumart>
     </xsl:template>
-
 
     <!-- Get ***{"meter":<number>,"grenze":<true/false>}*** and write into Laufmeter and istGrenze.
     - Get what is in ***{ and }***
