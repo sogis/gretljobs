@@ -132,6 +132,11 @@ SELECT
     coalesce(werte_pro_feldprobe.werte_berechnet, '[]'::jsonb) AS werte_berechnet,
     feldprobe.grundwasserspiegel,
     probenahmestelle.in_gw_schutzbereich,
+    CASE
+        WHEN probenahmestelle.in_gw_schutzbereich IS TRUE 
+        THEN 'Ja' 
+        ELSE 'NEIN'
+    END AS in_gw_schutzbereich_txt,
     labore_pro_feldprobe.labore
 FROM afu_stoffe_grundwasser_v1.feldprobe AS feldprobe
 JOIN afu_stoffe_grundwasser_v1.probenahmestelle AS probenahmestelle
