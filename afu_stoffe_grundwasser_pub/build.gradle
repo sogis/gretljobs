@@ -3,7 +3,7 @@ import ch.so.agi.gretl.api.TransferSet
 
 apply plugin: 'ch.so.agi.gretl'
 
-defaultTasks 'transferGrundwasser'
+defaultTasks 'updateTextCol'
 
 /**
  * Sammle alle Objekte aus der Erfassungsdatenbank und schreibe diese ins Publikationsmodell.
@@ -20,4 +20,9 @@ task transferGrundwasser(type: Db2Db){
             true
         )
     ]
+}
+
+task updateTextCol(type: SqlExecutor, dependsOn: transferGrundwasser){
+    database = [dbUriPub, dbUserPub, dbPwdPub]
+    sqlFiles = ['update_txt_col.sql']
 }
