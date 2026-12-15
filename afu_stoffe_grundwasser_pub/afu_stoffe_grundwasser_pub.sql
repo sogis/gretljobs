@@ -98,12 +98,15 @@ werte_pro_feldprobe AS (
         feldprobe_r,
         max(rang) AS rang,
         jsonb_agg(basis_json || jsonb_build_object(
+            '@type', 'SO_AFU_Stoffe_Grundwasser_Publikation_20250908.Stoffe.Messwert',
             'Ist_Nachweisgrenze', ist_nachweisgrenze,
             'Gruppe_kurz', gruppe_kurz,
             'Gruppe_lang', gruppe_lang
         ) ORDER BY gruppe_kurz, aposition, quelle_id)
             FILTER (WHERE wertart = 'messwert') AS messwerte,
-        jsonb_agg(basis_json ORDER BY gruppe_kurz, aposition, quelle_id)
+        jsonb_agg(basis_json || jsonb_build_object(
+            '@type', 'SO_AFU_Stoffe_Grundwasser_Publikation_20250908.Stoffe.Wert_berechnet'
+        ) ORDER BY gruppe_kurz, aposition, quelle_id)
             FILTER (WHERE wertart = 'berechnet') AS werte_berechnet
     FROM json_werte
     GROUP BY feldprobe_r
