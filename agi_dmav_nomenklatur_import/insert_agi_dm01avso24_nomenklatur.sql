@@ -84,27 +84,6 @@ LEFT JOIN agi_dm01avso24.nomenklatur_nknachfuehrung AS nf_dm01
    AND nf_dmav.identifikator = nf_dm01.identifikator
 WHERE gn.t_datasetname::int4 = ${bfsnr_param};
 
--- Geländename-Position
-WITH basket AS (
-    SELECT
-        b.t_id AS t_basket,
-        d.datasetname AS t_datasetname
-    FROM agi_dm01avso24.t_ili2db_dataset AS d
-    LEFT JOIN agi_dm01avso24.t_ili2db_basket AS b
-        ON d.t_id = b.dataset
-    WHERE d.datasetname::int4 = ${bfsnr_param}
-      AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
-)
-INSERT INTO agi_dm01avso24.nomenklatur_gelaendenamepos
-SELECT
-    nextval('agi_dm01avso24.t_ili2db_seq'::regclass) AS t_id,
-    basket.t_basket,
-    basket.t_datasetname,
-    gnp.geometrie
-FROM basket
-CROSS JOIN agi_dmav_nomenklatur_v1.nomenklatur_gelaendenamepos AS gnp
-WHERE gnp.t_datasetname::int4 = ${bfsnr_param};
-
 -- Ortsname
 WITH basket AS (
     SELECT
