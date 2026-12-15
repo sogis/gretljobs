@@ -14,7 +14,7 @@ gemeinden.each { gemeinde ->
     def deleteTask = tasks.register('deleteData_${gemeinde}', SqlExecutor) {
         description = 'Löscht DM01-Daten für Gemeinde mit BFS-Nr'
         database = [dbUriEdit, dbUserEdit, dbPwdEdit]
-        sqlFiles = ['delete_agi_dm01avso24_nomenklatur.sql']
+        sqlFiles = files('delete_agi_dm01avso24_nomenklatur.sql')
         sqlParameters = [bfsnr_param: gemeinde as String]
     }
 
@@ -22,7 +22,7 @@ gemeinden.each { gemeinde ->
         description = 'Importiert DMAV-Daten für Gemeinde mit BFS-Nr'
         dependsOn deleteTask
         database = [dbUriEdit, dbUserEdit, dbPwdEdit]
-        sqlFiles = ['insert_agi_dm01avso24_nomenklatur.sql']
+        sqlFiles = files('insert_agi_dm01avso24_nomenklatur.sql')
         sqlParameters = [bfsnr_param: gemeinde as String]
     }
 }
