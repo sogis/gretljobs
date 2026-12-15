@@ -12,7 +12,7 @@ WITH basket AS (
     LEFT JOIN agi_dm01avso24.t_ili2db_basket AS b
         ON d.t_id = b.dataset
     WHERE d.datasetname::int4 = ${bfsnr_param}
-      AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
+        AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
 )
 INSERT INTO agi_dm01avso24.nomenklatur_nknachfuehrung
 SELECT
@@ -38,7 +38,7 @@ WITH basket AS (
     LEFT JOIN agi_dm01avso24.t_ili2db_basket AS b
         ON d.t_id = b.dataset
     WHERE d.datasetname::int4 = ${bfsnr_param}
-      AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
+        AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
 )
 INSERT INTO agi_dm01avso24.nomenklatur_flurname
 SELECT
@@ -54,9 +54,8 @@ LEFT JOIN agi_dmav_nomenklatur_v1.nomenklatur_nknachfuehrung AS nf_dmav
     ON nk.entstehung = nf_dmav.t_id
 LEFT JOIN agi_dm01avso24.nomenklatur_nknachfuehrung AS nf_dm01
     ON nf_dmav.nbident = nf_dm01.nbident
-   AND nf_dmav.identifikator = nf_dm01.identifikator
-WHERE nk.t_datasetname::int4 = ${bfsnr_param}
-  AND nk.untergang IS NULL;
+    AND nf_dmav.identifikator = nf_dm01.identifikator
+WHERE nk.t_datasetname::int4 = ${bfsnr_param};
 
 -- Geländename
 WITH basket AS (
@@ -67,7 +66,7 @@ WITH basket AS (
     LEFT JOIN agi_dm01avso24.t_ili2db_basket AS b
         ON d.t_id = b.dataset
     WHERE d.datasetname::int4 = ${bfsnr_param}
-      AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
+        AND b.topic = 'DM01AVSO24LV95.Nomenklatur'
 )
 INSERT INTO agi_dm01avso24.nomenklatur_gelaendename
 SELECT
@@ -83,8 +82,7 @@ LEFT JOIN agi_dmav_nomenklatur_v1.nomenklatur_nknachfuehrung AS nf_dmav
 LEFT JOIN agi_dm01avso24.nomenklatur_nknachfuehrung AS nf_dm01
     ON nf_dmav.nbident = nf_dm01.nbident
    AND nf_dmav.identifikator = nf_dm01.identifikator
-WHERE gn.t_datasetname::int4 = ${bfsnr_param}
-  AND gn.untergang IS NULL;
+WHERE gn.t_datasetname::int4 = ${bfsnr_param};
 
 -- Geländename-Position
 WITH basket AS (
@@ -105,8 +103,7 @@ SELECT
     gnp.geometrie
 FROM basket
 CROSS JOIN agi_dmav_nomenklatur_v1.nomenklatur_gelaendenamepos AS gnp
-WHERE gnp.t_datasetname::int4 = ${bfsnr_param}
-  AND gnp.untergang IS NULL;
+WHERE gnp.t_datasetname::int4 = ${bfsnr_param};
 
 -- Ortsname
 WITH basket AS (
@@ -135,5 +132,4 @@ LEFT JOIN agi_dmav_nomenklatur_v1.nomenklatur_nknachfuehrung AS nf_dmav
 LEFT JOIN agi_dm01avso24.nomenklatur_nknachfuehrung AS nf_dm01
     ON nf_dmav.nbident = nf_dm01.nbident
    AND nf_dmav.identifikator = nf_dm01.identifikator
-WHERE ona.t_datasetname::int4 = ${bfsnr_param}
-  AND ona.untergang IS NULL;
+WHERE ona.t_datasetname::int4 = ${bfsnr_param};
