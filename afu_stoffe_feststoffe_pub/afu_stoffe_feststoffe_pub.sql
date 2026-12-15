@@ -133,6 +133,7 @@ messwerte_json AS (
     SELECT
         messwerte.feldprobe_r,
            jsonb_agg(jsonb_build_object(
+               '@type', 'SO_AFU_Stoffe_Feststoffe_Publikation_20250908.Stoffe.Messwert',
                'abfallklasse_vvea',
                grenzwerte_klassiert.abfallklasse_vvea,
                'ist_nachweisgrenze',
@@ -170,6 +171,7 @@ berechnete_json AS (
     SELECT
         berechnete_werte.feldprobe_r,
            jsonb_agg(jsonb_build_object(
+               '@type', 'SO_AFU_Stoffe_Feststoffe_Publikation_20250908.Stoffe.Wert_berechnet',
                'abfallklasse_vvea',
                grenzwerte_klassiert.abfallklasse_vvea,
                'parameter_kurz',
