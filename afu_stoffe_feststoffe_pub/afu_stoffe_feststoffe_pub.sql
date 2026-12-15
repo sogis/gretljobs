@@ -234,6 +234,7 @@ SELECT
     probenahmestelle.bezeichnung AS standort_bezeichnung,
     probenahmestelle.kbs_nummer AS standort_kbs_nummer,
     COALESCE(proben_klassierung.abfallklasse_vvea, 'kein_Grenzwert') AS abfallklasse_vvea,
+    'Platzhalter' AS abfallklasse_vvea_txt,
     COALESCE(messwerte_json.messwerte, '[]'::jsonb) AS messwerte,
     COALESCE(berechnete_json.werte_berechnet, '[]'::jsonb) AS werte_berechnet,
     feldprobe.tiefe_von,
