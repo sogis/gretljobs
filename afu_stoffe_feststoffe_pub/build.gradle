@@ -21,3 +21,8 @@ task transferFeststoffe(type: Db2Db){
         )
     ]
 }
+
+task updateTextCol(type: SqlExecutor, dependsOn: transferFeststoffe){
+    database = [dbUriPub, dbUserPub, dbPwdPub]
+    sqlFiles = ['update_txt_col.sql']
+}
