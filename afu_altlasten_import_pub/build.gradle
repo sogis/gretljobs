@@ -18,12 +18,12 @@ def kbsDataRestricted = 'SO_AFU_KbS_Publikation_restricted'
 def aiLogin = aiUser + ":" + aiPwd
 
 task downloadKbsData(type: Download) {
-    username almaUserTest
-    password almaPwdTest
-    src  almaTestUrl + '/interlis_exports/so/data.zip'
-    //username almaUserProd
-    //password almaPwdProd
-    //src  almaProdUrl + '/interlis_exports/so/data.zip'
+    // username almaUserTest
+    // password almaPwdTest
+    // src  almaTestUrl + '/interlis_exports/so/data.zip'
+    username almaUserProd
+    password almaPwdProd
+    src  almaProdUrl + '/interlis_exports/so/data.zip'
     dest pathToTempFolder
     overwrite true
     acceptAnyCertificate true
@@ -51,12 +51,12 @@ task importKbsData(type: Ili2pgImport, dependsOn: 'unzipKbsData') {
 }
 
 task downloadKbsRestrictedData(type: Download, dependsOn: 'importKbsData') {
-    username almaUserTest
-    password almaPwdTest
-    src  almaTestUrl + '/interlis_exports/so_restricted/data.zip'
-    //username almaUserProd
-    //password almaPwdProd
-    //src  almaProdUrl + '/interlis_exports/so_restricted/data.zip'
+    // username almaUserTest
+    // password almaPwdTest
+    // src  almaTestUrl + '/interlis_exports/so_restricted/data.zip'
+    username almaUserProd
+    password almaPwdProd
+    src  almaProdUrl + '/interlis_exports/so_restricted/data.zip'
     dest pathToTempFolder
     overwrite true
     acceptAnyCertificate true
@@ -84,12 +84,12 @@ task importKbsRestrictedData(type: Ili2pgImport, dependsOn: 'unzipKbsRestrictedD
 }
 
 task downloadMgdm(type: Download, dependsOn: 'importKbsRestrictedData') {
-    username almaUserTest
-    password almaPwdTest
-    src  almaTestUrl + '/interlis_exports/kbs_v1_5/data.zip'
-    //username almaUserProd
-    //password almaPwdProd
-    //src  almaProdUrl + '/interlis_exports/kbs_v1_5/data.zip'
+    // username almaUserTest
+    // password almaPwdTest
+    // src  almaTestUrl + '/interlis_exports/kbs_v1_5/data.zip'
+    username almaUserProd
+    password almaPwdProd
+    src  almaProdUrl + '/interlis_exports/kbs_v1_5/data.zip'
     dest pathToTempFolder
     overwrite true
     acceptAnyCertificate true
