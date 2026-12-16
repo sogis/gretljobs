@@ -1,7 +1,7 @@
 WITH
 lines AS (
   SELECT 
-    ST_Union(st_boundary(geometrie)) AS geometrie
+    ST_ReducePrecision(ST_Union(ST_Boundary(geometrie)), 0.001) AS geometrie
   FROM
     afu_naturgefahren_staging_v1.abklaerungsperimeter
 )
@@ -137,14 +137,3 @@ FROM
     attribute_agg
     ,basket
 ;
-
-UPDATE afu_naturgefahren_staging_v1.erhebungsgebiet 
-SET flaeche = ST_ReducePrecision(flaeche,0.001)
-;
-
-DELETE FROM afu_naturgefahren_staging_v1.erhebungsgebiet 
-WHERE ST_Isempty(flaeche) = true
-; 
-
-
-
