@@ -75,7 +75,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_absenkung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_absenkung AS b
         WHERE 
@@ -171,7 +171,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_bergundfelssturz AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_bergundfelssturz AS b
         WHERE 
@@ -228,7 +228,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_einsturz AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_einsturz AS b
         WHERE 
@@ -313,7 +313,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_hangmure AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_hangmure AS b
         WHERE 
@@ -370,7 +370,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_permanentrutschung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_permanentrutschung AS b
         WHERE 
@@ -459,7 +459,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_spontanrutschung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_spontanrutschung AS b
         WHERE 
@@ -555,7 +555,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_steinblockschlag AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_steinblockschlag AS b
         WHERE 
@@ -651,7 +651,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_uebermurung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_uebermurung AS b
         WHERE 
@@ -782,7 +782,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         teilprozess_ueberschwemmung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_ueberschwemmung AS b
         WHERE 

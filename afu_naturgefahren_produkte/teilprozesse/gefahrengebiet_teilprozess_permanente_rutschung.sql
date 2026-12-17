@@ -69,7 +69,7 @@ teilprozess_permanentrutschung_prio AS (
         teilprozess_permanentrutschung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_permanentrutschung AS b
         WHERE 

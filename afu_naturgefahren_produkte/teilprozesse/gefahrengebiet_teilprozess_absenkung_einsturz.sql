@@ -95,7 +95,7 @@ orig_dataset AS (
         teilprozess_absenkung_einsturz AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             teilprozess_absenkung_einsturz AS b
         WHERE 

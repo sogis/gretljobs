@@ -61,7 +61,7 @@ basket AS (
         hauptprozess_alt_wasser_prio AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+            ST_Union(geometrie) AS geometrie
         FROM   
             hauptprozess_alt_wasser_prio AS b
         WHERE 
