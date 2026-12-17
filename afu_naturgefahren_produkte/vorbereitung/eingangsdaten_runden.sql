@@ -1,18 +1,14 @@
 /*
 Aufbereitung der Eingangsdaten in der Processing-DB, bevor sie verarbeitet werden.
+Alle Koordinaten werden auf 1 mm gerundet (ST_ReducePrecision). Ab hier liegen alle Eingangsgeometrien
+auf dem 1-mm-Raster. Die Verarbeitungsskripte runden nicht mehr selbst, ihre Verschneidungen rechnen
+mit derselben Rasterweite (gridSize 0.001). Neue Eingangstabellen müssen hier ergänzt werden.
 
-Alle Koordinaten werden auf 1 mm gerundet (ST_ReducePrecision). Ab hier liegen alle
-Eingangsgeometrien auf dem 1-mm-Raster; die Verarbeitungsskripte runden nicht mehr selbst.
-Neue Eingangstabellen müssen hier ergänzt werden.
-
-Flächen:
-- Beim Runden kann eine Fläche mit einer Engstelle unter 1 mm in Teile zerfallen.
-  Darum wird die Spalte auf MultiPolygon umgestellt (in den Modellen meist SURFACE/AREA = Polygon).
-  Das ist unbedenklich: Die Processing-DB wird für jeden Lauf neu aufgebaut, und aus diesen
-  Schemas wird nichts exportiert (copy_to_edit liest nur afu_naturgefahren_staging_v1).
-- Flächen, die schmaler als 1 mm sind, verschwinden beim Runden ganz und werden gelöscht.
-
-Die Verschneidungen in den Verarbeitungsskripten rechnen mit derselben Rasterweite (gridSize 0.001).
+Beim Runden kann eine Fläche mit einer Engstelle unter 1 mm in Teile zerfallen. Darum wird die Spalte
+auf MultiPolygon umgestellt (in den Modellen meist SURFACE/AREA = Polygon). Das ist unbedenklich, weil die
+Processing-DB für jeden Lauf neu aufgebaut wird und aus diesen Schemas nichts exportiert wird
+(copy_to_edit liest nur afu_naturgefahren_staging_v1).
+Flächen, die schmaler als 1 mm sind, verschwinden beim Runden ganz und werden gelöscht.
 */
 
 -- Neudaten: Befunde und Kennwerte
@@ -154,7 +150,7 @@ WHERE ST_IsEmpty(geometrie)
 
 -- Neudaten: Abklärungsperimeter
 -- Kein DELETE: Die Zuordnungstabelle zu den Teilaufträgen verweist auf diese Tabelle.
--- Das Modell verlangt mindestens 100 m² pro Fläche; ein vollständiges Verschwinden beim Runden ist damit ausgeschlossen.
+-- Das Modell verlangt mindestens 100 m² pro Fläche. Ein vollständiges Verschwinden beim Runden ist damit ausgeschlossen.
 
 ALTER TABLE afu_naturgefahren_v1.abklaerungsperimeter
     ALTER COLUMN geometrie TYPE geometry(MultiPolygon, 2056)
