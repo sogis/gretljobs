@@ -26,7 +26,7 @@ basket AS (
             WHEN prozessa = 'Ueberflutung' THEN 'ueberschwemmung'
             WHEN prozessa = 'Uebersarung' THEN 'ueberschwemmung'
         END AS teilprozess,        
-        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
+        geometrie,
         CASE 
             WHEN gef_stufe = 'vorhanden' 
             THEN 0 
@@ -54,14 +54,14 @@ basket AS (
         a.charakterisierung, 
         a.teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie, 0.001),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
         hauptprozess_alt_wasser_prio AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie, 0.001) AS geometrie
+            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
         FROM   
             hauptprozess_alt_wasser_prio AS b
         WHERE 
@@ -77,7 +77,7 @@ basket AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        ST_Union(geometrie, 0.001) AS geometrie
+        ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
     FROM 
         hauptprozess_alt_wasser_prio_clip
     GROUP BY 

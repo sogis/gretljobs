@@ -13,7 +13,7 @@ attribute_mapping_hangmure AS (
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
         'hangmure' as teilprozess,
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_hangmure
     WHERE 
@@ -36,7 +36,7 @@ attribute_mapping_hangmure AS (
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
         'spontane_rutschung' AS teilprozess,
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_rutsch_spontan
     WHERE 
@@ -59,7 +59,7 @@ attribute_mapping_hangmure AS (
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
         'permanente_rutschung' AS teilprozess,
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_rutsch_kont_sackung
     WHERE 
@@ -102,14 +102,14 @@ attribute_mapping_hangmure AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie, 0.001),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
         rutschung_prio AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie, 0.001) AS geometrie
+            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
         FROM   
             rutschung_prio AS b
         WHERE 

@@ -18,12 +18,10 @@ INSERT INTO afu_naturgefahren_staging_v1.ufererosion (
 SELECT 
     basket.t_id as t_basket, 
     'ufererosion' as teilprozess, 
-    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
+    ST_Multi(geometrie) as geometrie, 
     'Neudaten' as datenherkunft, 
     basket.attachmentkey as auftrag_neudaten
 FROM 
     afu_naturgefahren_v1.befundufererosion ufererosion,
-    basket
-WHERE 
-    NOT ST_IsEmpty(ST_ReducePrecision(geometrie, 0.001))
+    basket 
 ;

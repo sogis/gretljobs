@@ -8,7 +8,7 @@ basket AS (
 
 ,attribute_mapping AS (
     SELECT 
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, --Im neuen Modell sind Multi-Polygone
+        st_multi(geometrie) as geometrie, --Im neuen Modell sind Multi-Polygone
     	CASE 
             WHEN int_stufe = 'vorhanden'
             THEN 'einwirkung_vorhanden'
@@ -80,6 +80,4 @@ INSERT INTO afu_naturgefahren_staging_v1.synoptische_intensitaet (
 from 
     attribute_mapping syn,
     basket basket
-WHERE 
-    NOT ST_IsEmpty(syn.geometrie)
 ;

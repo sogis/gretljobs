@@ -17,7 +17,7 @@ basket AS (
             WHEN gef_stufe = 'erheblich' THEN 'erheblich'
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_Multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_rutsch_spontan 
     WHERE 
@@ -45,6 +45,4 @@ INSERT INTO afu_naturgefahren_staging_v1.gefahrengebiet_teilprozess_spontane_rut
 FROM 
     attribute_mapping_plo_rutschung,
     basket basket
-WHERE 
-    NOT ST_IsEmpty(geometrie)
 ;

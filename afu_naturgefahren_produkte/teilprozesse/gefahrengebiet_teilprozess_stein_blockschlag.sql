@@ -53,7 +53,7 @@ orig_dataset AS (
              WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 0 --Restgefährdung hat immer die niedrigste Prio  
         END AS charakterisierung,
-        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
+        geometrie, 
         'Neudaten' AS datenherkunft,
         basket.attachmentkey AS auftrag_neudaten
     FROM 
@@ -72,7 +72,7 @@ orig_dataset AS (
         a.gefahrenstufe,
         a.charakterisierung,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie, 0.001),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie, 
         a.datenherkunft,
@@ -81,7 +81,7 @@ orig_dataset AS (
         teilprozess_steinblockschlag AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie, 0.001) AS geometrie
+            ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
         FROM   
             teilprozess_steinblockschlag AS b
         WHERE 
@@ -96,7 +96,7 @@ orig_dataset AS (
         teilprozess,
         gefahrenstufe,
         charakterisierung,
-        ST_Union(geometrie, 0.001) AS geometrie,
+        ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie,
         datenherkunft,
         auftrag_neudaten
     FROM 

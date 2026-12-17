@@ -1,7 +1,7 @@
 WITH
 lines AS (
   SELECT 
-    ST_ReducePrecision(ST_Union(ST_Boundary(geometrie)), 0.001) AS geometrie
+    ST_Union(ST_Boundary(geometrie), 0.001) AS geometrie
   FROM
     afu_naturgefahren_staging_v1.abklaerungsperimeter
 )

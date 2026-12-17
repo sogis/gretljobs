@@ -31,7 +31,7 @@ SELECT
         WHEN prozessa = 'Stein_Blockschlag' THEN 'stein_blockschlag'
         WHEN prozessa = 'Felssturz' THEN 'fels_bergsturz'
     END AS teilprozess,    
-    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, --Im neuen Modell sind Multi-Polygone
+    ST_multi(geometrie) as geometrie, --Im neuen Modell sind Multi-Polygone
     'Altdaten' as datenherkunft, 
     null as auftrag_neudaten
 FROM 
@@ -41,6 +41,4 @@ WHERE
     publiziert is true
     and 
     gef_stufe != 'keine'
-    AND 
-    NOT ST_IsEmpty(ST_ReducePrecision(geometrie, 0.001))
 ;

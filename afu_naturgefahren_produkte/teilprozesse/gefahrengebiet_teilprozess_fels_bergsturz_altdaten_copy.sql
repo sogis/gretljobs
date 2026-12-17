@@ -22,7 +22,7 @@ basket AS (
             THEN 'erheblich'
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_Multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_sturz
     WHERE 
@@ -52,7 +52,5 @@ FROM
     attribute_mapping,
     basket basket
 WHERE 
-    teilprozess is not null
-    AND 
-    NOT ST_IsEmpty(geometrie)
+    teilprozess is not null 
 ;

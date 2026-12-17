@@ -22,7 +22,7 @@ basket AS (
             THEN 'erheblich'
         END AS gefahrenstufe, 
         replace(aindex, '_', '') AS charakterisierung, 
-        ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie --Im neuen Modell sind Multi-Polygone
+        ST_multi(geometrie) AS geometrie --Im neuen Modell sind Multi-Polygone
     FROM 
         afu_gefahrenkartierung.gefahrenkartirung_gk_hangmure 
     WHERE 
@@ -50,8 +50,6 @@ INSERT INTO afu_naturgefahren_staging_v1.gefahrengebiet_teilprozess_hangmure (
 FROM 
     attribute_mapping_hangmure,
     basket basket
-WHERE 
-    NOT ST_IsEmpty(geometrie)
 ;
 
 
