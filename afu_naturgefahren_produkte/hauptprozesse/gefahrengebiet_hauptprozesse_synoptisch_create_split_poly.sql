@@ -1,7 +1,7 @@
 WITH
 lines AS (
     SELECT   
-        ST_Union(ST_Boundary(geometrie)) as geometrie
+        ST_Union(ST_Boundary(geometrie), 0.001) AS geometrie
     FROM
         gk_poly
 )

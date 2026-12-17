@@ -31,7 +31,7 @@ Diese erhalten natürlich die niedrigste Prio.
        'absenkung' AS teilprozess,
         null AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -50,7 +50,7 @@ Diese erhalten natürlich die niedrigste Prio.
         'absenkung' AS teilprozess,
         null AS jaehrlichkeit,  --Bei diesem Teilprozess gibt es keine Jährlichkeit
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -68,14 +68,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_absenkung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_absenkung AS b
         WHERE 
@@ -98,7 +98,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -117,7 +117,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'fels_bergsturz' AS teilprozess,
         '30' AS jaehrlichkeit,
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -128,7 +128,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'fels_bergsturz' AS teilprozess,
         '100' AS jaehrlichkeit,
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -139,7 +139,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'fels_bergsturz' AS teilprozess,
         '300' AS jaehrlichkeit,
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -150,7 +150,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'fels_bergsturz' AS teilprozess,
         '-1' AS jaehrlichkeit, --für die Restgefährdung
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -164,14 +164,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_bergundfelssturz AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_bergundfelssturz AS b
         WHERE 
@@ -188,7 +188,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
        'einsturz' AS teilprozess,
         null AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -207,7 +207,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'einsturz' AS teilprozess,
         null AS jaehrlichkeit, --Bei diesem Teilprozess gibt es keine Jährlichkeit
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -221,14 +221,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_einsturz AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_einsturz AS b
         WHERE 
@@ -251,7 +251,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -270,7 +270,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'hangmure' AS teilprozess,
         '30' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -281,7 +281,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'hangmure' AS teilprozess,
         '100' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -292,7 +292,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'hangmure' AS teilprozess,
         '300' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -306,14 +306,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_hangmure AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_hangmure AS b
         WHERE 
@@ -330,7 +330,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
        'permanente_rutschung' AS teilprozess,
         null AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -349,7 +349,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'permanente_rutschung' AS teilprozess,
         null AS jaehrlichkeit, --Bei diesem Teilprozess gibt es keine Jährlichkeiten
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -363,14 +363,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_permanentrutschung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_permanentrutschung AS b
         WHERE 
@@ -393,7 +393,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -416,7 +416,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'spontane_rutschung' AS teilprozess,
         '30' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -427,7 +427,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'spontane_rutschung' AS teilprozess,
         '100' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -438,7 +438,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'spontane_rutschung' AS teilprozess,
         '300' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -452,14 +452,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_spontanrutschung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_spontanrutschung AS b
         WHERE 
@@ -482,7 +482,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -501,7 +501,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'stein_blockschlag' AS teilprozess,
         '30' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -512,7 +512,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'stein_blockschlag' AS teilprozess,
         '100' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -523,7 +523,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'stein_blockschlag' AS teilprozess,
         '300' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -534,7 +534,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'stein_blockschlag' AS teilprozess,
         '-1' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -548,14 +548,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_steinblockschlag AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_steinblockschlag AS b
         WHERE 
@@ -578,7 +578,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -597,7 +597,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'uebermurung' AS teilprozess,
         '30' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -608,7 +608,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'uebermurung' AS teilprozess,
         '100' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -619,7 +619,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'uebermurung' AS teilprozess,
         '300' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -630,7 +630,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'uebermurung' AS teilprozess,
         '-1' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -644,14 +644,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_uebermurung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_uebermurung AS b
         WHERE 
@@ -674,7 +674,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -701,7 +701,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
                 '-1' 
         end AS jaehrlichkeit,
         (string_to_array(iwcode, '_'))[2] AS intensitaet,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         CASE WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 1 
              WHEN
@@ -720,7 +720,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'ueberschwemmung' AS teilprozess,
         '30' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -733,7 +733,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'ueberschwemmung' AS teilprozess,
         '100' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -746,7 +746,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'ueberschwemmung' AS teilprozess,
         '300' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -759,7 +759,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         'ueberschwemmung' AS teilprozess,
         '-1' AS jaehrlichkeit, 
         'keine_einwirkung' AS intensitaet,
-        geometrie,
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie,
         0 AS prio
     FROM
         afu_naturgefahren_v1.abklaerungsperimeter
@@ -775,14 +775,14 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         teilprozess_ueberschwemmung AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_ueberschwemmung AS b
         WHERE 
@@ -827,7 +827,7 @@ Union und dump sorgen dafür, dass Flächen gleicher Teilprozesse, Intensität u
         teilprozess,
         jaehrlichkeit,
         intensitaet,
-        st_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         alle_teilprozesse
     GROUP BY 

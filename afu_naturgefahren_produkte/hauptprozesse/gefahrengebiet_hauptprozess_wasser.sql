@@ -61,14 +61,14 @@ basket AS (
         a.charakterisierung, 
         a.teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie
     FROM  
         hauptprozess_wasser_clean_prio AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             hauptprozess_wasser_clean_prio AS b
         WHERE 
@@ -80,7 +80,7 @@ basket AS (
 
 ,hauptprozess_wasser_boundary AS (
     SELECT 
-        ST_union(st_boundary(geometrie)) AS geometrie
+        ST_Union(ST_Boundary(geometrie), 0.001) AS geometrie
     FROM
         hauptprozess_wasser_clean_prio_clip
 )
@@ -136,7 +136,7 @@ basket AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        ST_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         hauptprozess_wasser_charakterisierung_agg
     GROUP BY 

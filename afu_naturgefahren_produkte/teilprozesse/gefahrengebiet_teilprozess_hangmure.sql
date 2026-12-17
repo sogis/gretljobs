@@ -53,7 +53,7 @@ teilprozess_hangmure AS (
              WHEN 
              (string_to_array(iwcode, '_'))[1] = 'restgefaehrdung' THEN 0 --Restgefährdung hat immer die niedrigste Prio 
         end AS charakterisierung,
-        geometrie, 
+        ST_ReducePrecision(geometrie, 0.001) AS geometrie, 
         'Neudaten' AS datenherkunft,
         basket.attachmentkey AS auftrag_neudaten
     FROM 
@@ -90,7 +90,7 @@ teilprozess_hangmure AS (
         a.gefahrenstufe,
         a.charakterisierung,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_Difference(a.geometrie, blade.geometrie, 0.001),
             a.geometrie
         )) AS geometrie, 
         a.datenherkunft,
@@ -99,7 +99,7 @@ teilprozess_hangmure AS (
         teilprozess_hangmure_priorisiert AS a
     CROSS JOIN LATERAL (
         SELECT 
-            ST_Union(geometrie) AS geometrie
+            ST_Union(geometrie, 0.001) AS geometrie
         FROM   
             teilprozess_hangmure_priorisiert AS b
         WHERE 
@@ -115,7 +115,7 @@ teilprozess_hangmure AS (
         teilprozess,
         gefahrenstufe,
         charakterisierung,
-        ST_Union(geometrie) AS geometrie,
+        ST_Union(geometrie, 0.001) AS geometrie,
         datenherkunft,
         auftrag_neudaten
     FROM 

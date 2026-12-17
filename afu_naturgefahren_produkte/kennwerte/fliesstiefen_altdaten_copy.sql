@@ -29,7 +29,7 @@ SELECT
     END AS jaehrlichkeit,  
     tiefe.ueberfl_hb AS ueberschwemmung_tiefe, 
     prozessquelle.bez_prozq AS prozessquelle_neudaten, 
-    ST_Multi(tiefe.geometrie) AS geometrie, 
+    ST_Multi(ST_ReducePrecision(tiefe.geometrie, 0.001)) AS geometrie, 
     'Altdaten' AS datenherkunft,
     null AS auftrag_neudaten
 FROM 
@@ -41,4 +41,6 @@ left join afu_gefahrenkartierung.gefahrenkartirung_prozessquelle_wasser prozessq
         tiefe.ngkid = prozessquelle.ngkid 
 WHERE 
     ueberfl_hb != 'keine_Ueberflutung'
+    AND 
+    NOT ST_IsEmpty(ST_ReducePrecision(tiefe.geometrie, 0.001))
 ;

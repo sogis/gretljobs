@@ -27,7 +27,13 @@ ext {
 /*
 Der Job AfU_Naturgefahren_Produkte erstellt aus den neuen und alten Naturgefahren-Daten verschiedene Naturgefahren-Produkte (Karten). 
 In einem ersten schritt werden auf der temporär gestarteten Datenbank die benötigten Schemata angelegt und die Daten importiert. Dann werden die Verschnitte durchgeführt. 
-In einem letzten Schritt werden die Daten noch gesäubert und auf die Edit-DB kopiert. 
+In einem letzten Schritt werden die Daten auf die Edit-DB kopiert. 
+
+Koordinaten werden an der Quelle auf 1 mm gerundet und nicht nachträglich:
+- Eingangsgeometrien werden beim Lesen mit ST_ReducePrecision(geometrie, 0.001) gerundet.
+- Alle Verschnitte (ST_Union, ST_Difference, ST_UnaryUnion) rechnen mit gridSize 0.001,
+  damit auch neu entstehende Schnittpunkte auf dem Raster liegen.
+Neue SQL-Skripte müssen diesem Muster folgen.
 */
 
 // PROCESSING VORBEREITUNG UND IMPORT 
@@ -714,17 +720,9 @@ task kueberschwemmung_geschwindigkeit(type: SqlExecutor, dependsOn: kuebermurung
     sqlParameters = [kennung: "'"+auftragskennung+"'"]
 }
 
-//Geometriebereinigung
-
-task clean_geometry(type: SqlExecutor, dependsOn: kueberschwemmung_geschwindigkeit) {
-    description = "Bereinigung der Geometrien durch st_reducePrecision"
-    database = [dbUriProcessing, dbUserProcessing, dbPwdProcessing]
-    sqlFiles = files('geometrie_bereinigung.sql')
-}
-
 //In die Edit-DB kopieren
 
-task truncate_edit_db_tables(type: SqlExecutor, dependsOn: clean_geometry) {
+task truncate_edit_db_tables(type: SqlExecutor, dependsOn: kueberschwemmung_geschwindigkeit) {
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
     sqlFiles = files('vorbereitung/truncate_table.sql')
 }

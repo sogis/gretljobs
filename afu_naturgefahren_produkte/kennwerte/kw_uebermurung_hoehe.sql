@@ -33,7 +33,7 @@ SELECT
     hoehe.h AS fliesshoehe, 
     quelle.kennung AS prozessquelle, 
     hoehe.bemerkung, 
-    hoehe.geometrie, 
+    ST_Multi(ST_ReducePrecision(hoehe.geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     basket_orig.attachmentkey AS auftrag_neudaten
 FROM 
@@ -46,5 +46,7 @@ LEFT JOIN
 LEFT JOIN
     afu_naturgefahren_v1.t_ili2db_basket basket_orig
     ON 
-    hoehe.t_basket = basket_orig.t_id 
+    hoehe.t_basket = basket_orig.t_id
+WHERE 
+    NOT ST_IsEmpty(ST_ReducePrecision(hoehe.geometrie, 0.001))
 ;

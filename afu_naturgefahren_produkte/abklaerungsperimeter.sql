@@ -20,7 +20,7 @@ SELECT
     basket.t_id AS t_basket,
     'absenkung' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -33,7 +33,7 @@ SELECT
     basket.t_id AS t_basket,
     'einsturz' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -46,7 +46,7 @@ SELECT
     basket.t_id AS t_basket,
     'fels_bergsturz' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -59,7 +59,7 @@ SELECT
     basket.t_id AS t_basket,
     'hangmure' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -72,7 +72,7 @@ SELECT
     basket.t_id AS t_basket,
     'permanente_rutschung' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -85,7 +85,7 @@ SELECT
     basket.t_id AS t_basket,
     'spontane_rutschung' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -98,7 +98,7 @@ SELECT
     basket.t_id AS t_basket,
     'stein_blockschlag' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -111,7 +111,7 @@ SELECT
     basket.t_id AS t_basket,
     'uebermurung' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -124,7 +124,7 @@ SELECT
     basket.t_id AS t_basket,
     'ueberschwemmung' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -137,7 +137,7 @@ SELECT
     basket.t_id AS t_basket,
     'ufererosion' AS teilprozess, 
     erhebungsstand,
-    geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft, 
     NULL AS auftrag_neudaten
 FROM 
@@ -145,10 +145,7 @@ FROM
     ,basket
 ;
 
-UPDATE afu_naturgefahren_staging_v1.abklaerungsperimeter
-SET geometrie = st_reducePrecision(geometrie,0.001)
-;
-
+-- Beim Runden auf 1 mm können sehr kleine Flächen ganz verschwinden
 DELETE FROM afu_naturgefahren_staging_v1.abklaerungsperimeter
-WHERE st_isempty(geometrie) = true
-; 
+WHERE ST_IsEmpty(geometrie)
+;

@@ -76,7 +76,7 @@ SELECT
     	ELSE 'BERECHNUNGSFEHLER' 
     END AS ueberschwemmung_tiefe, 
     prozessquelle.kennung AS prozessquelle_neudaten, 
-    ST_Multi(geometrie) AS geometrie, 
+    ST_Multi(ST_ReducePrecision(geometrie, 0.001)) AS geometrie, 
     'Neudaten' AS datenherkunft,
     basket.attachmentkey AS auftrag_neudaten
 FROM 
@@ -88,4 +88,6 @@ LEFT JOIN
     tiefe.prozessquelle_r = prozessquelle.t_id
 WHERE 
     tiefe.t_basket in (SELECT t_id FROM orig_basket)
+    AND 
+    NOT ST_IsEmpty(ST_ReducePrecision(tiefe.geometrie, 0.001))
 ;
