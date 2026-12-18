@@ -1,33 +1,94 @@
 import ch.so.agi.gretl.tasks.*
+import ch.so.agi.gretl.tasks.Curl.MethodType
 import ch.so.agi.gretl.api.TransferSet
+import java.nio.file.Files
+import java.nio.file.Paths
+import java.io.File
 
 apply plugin: 'ch.so.agi.gretl'
 
-description = 'Import DMAV und Rückbau nach DM01'
+description = 'Import DMAV-Nomenklatur, Übertragung nach DM01 und Publikation'
 
-defaultTasks 'transferAllData'
+defaultTasks 'publishEdit'
 
 def gemeinden = [2554]
+
+
+def dataFile = fileTree(
+    dir: '/work/datahub/DMAV_Nomenklatur_V1_1',
+    include: '*.xtf'
+)
+
+tasks.register('importXtfFile', Ili2pgReplace) {
+    description = 'Importiert die DMAV-Nomenklatur-XTF-Dateien'
+
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    dbschema = 'agi_dmav_nomenklatur_v1'
+    models = 'DMAV_Nomenklatur_V1_1'
+
+    dataset = dataFile
+    datasetSubstring = 0..4
+    dataFile = dataFile
+
+    disableValidation = true
+}
 
 gemeinden.each { gemeinde ->
 
     tasks.register("transferData_${gemeinde}", SqlExecutor) {
         description = "Löscht und importiert DM01-Daten für BFS ${gemeinde}"
+
+        dependsOn 'importXtfFile'
+
         database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+
         sqlFiles = files(
             'delete_agi_dm01avso24_nomenklatur.sql',
             'insert_agi_dm01avso24_nomenklatur.sql'
         )
+
         sqlParameters = [bfsnr_param: gemeinde as String]
     }
 }
 
 tasks.register('transferAllData') {
-    description = 'Verarbeitet alle freigeschalteten Gemeinden'
+    description = 'Überträgt die DMAV-Nomenklatur aller Gemeinden nach DM01'
 
     dependsOn {
         gemeinden.collect { gemeinde ->
             tasks.named("transferData_${gemeinde}")
         }
     }
+}
+
+tasks.register('publishEdit', Publisher) {
+    description = 'Publiziert die DMAV-Nomenklatur'
+
+    dependsOn 'transferAllData'
+
+    dataIdent = 'ch.so.agi.dmav.relational.nomenklatur'
+    modelsToPublish = 'DMAV_Nomenklatur_V1_1'
+    region = '.*'
+
+    sourcePath = file('/work/datahub/DMAV_Nomenklatur_V1_1/dummy.xtf')
+
+    if (findProperty('ilivalidatorModeldir')) {
+        modeldir = ilivalidatorModeldir
+    }
+
+    target = [sftpUrlSogis, sftpUserSogis, sftpPwdSogis]
+
+    kgdiService = [
+        simiMetadataServiceUrl,
+        simiMetadataServiceUser,
+        simiMetadataServicePwd
+    ]
+
+    kgdiTokenService = [
+        simiTokenServiceUrl,
+        simiTokenServiceUser,
+        simiTokenServicePwd
+    ]
+
+    grooming = new File(file(rootDir).getParentFile(), 'publisher_grooming.json')
 }
