@@ -1,5 +1,7 @@
 pipeline {
-    agent { label env.NODE_LABEL ?: 'gretl' }
+    // Kein globaler Agent: Die GRETL-Jobs werden pro nodeLabel (aus job.properties)
+    // auf dem passenden Jenkins Agent ausgeführt (z.B. 'gretl' oder 'gretl-3.2')
+    agent none
 
     options {
         timeout(time: 6, unit: 'HOURS')
@@ -24,172 +26,232 @@ pipeline {
     }
 
     stages {
-        stage('git checkout'){
-            when { expression { params.UPDATE_FEATURES } }
-            steps {
-                git url: "${env.GIT_REPO_URL}", branch: "${params.BRANCH ?: 'main'}", changelog: false
-            }
-        }
         stage('UPDATE FEATURES: Find and Execute Tasks') {
             when { expression { params.UPDATE_FEATURES } }
             steps {
-                container('gretl') {
-                    script {
-                        def taskToRun = params.TASK_NAME.trim()
-                        def gradleCommand = 'gretl'         //gradle command in der GRETL-Umgebung
-                        def gradleProjects = []
+                script {
+                    def taskToRun = params.TASK_NAME.trim()
+                    def gradleCommand = 'gretl'         //gradle command in der GRETL-Umgebung
+                    def defaultNodeLabel = env.NODE_LABEL ?: 'gretl'
+                    def gitUrl = "${env.GIT_REPO_URL}"
+                    def gitBranch = "${params.BRANCH ?: 'main'}"
 
-                        echo "Suche nach GRETL-Jobs mit Task: ${taskToRun}"
-                        if (params.JOB_FILTER){
-                            def rawName = params.JOB_FILTER_NAME.trim()
-                            //verhindere Path Traversal
-                            def cleanedName = rawName.replaceAll(/^([.]{1,2}\/)+|^\/+/, "")
+                    def cleanedName = ''
+                    if (params.JOB_FILTER) {
+                        //verhindere Path Traversal
+                        cleanedName = params.JOB_FILTER_NAME.trim().replaceAll(/^([.]{1,2}\/)+|^\/+/, "")
+                    }
 
-                            echo "Suche in GRETL-Job mit Namen: ${cleanedName}"
-                            gradleProjects = findFiles(glob: "${cleanedName}/*.gradle").toList().unique()
-                            echo "  Gefundene potentielle GRETL-Jobs: ${gradleProjects.size()}"
+                    // Statistik
+                    def jobsChecked = 0
+                    def jobsFound = 0
+                    def jobsErrors = 0
+                    def tasksFound = 0
+                    def tasksExecuted = 0
+
+                    // Kandidaten pro nodeLabel: [nodeLabel: [[dir: ..., multiProject: true|false], ...]]
+                    def projectsByNodeLabel = [:]
+
+                    stage('GRETL-Jobs ermitteln') {
+                        node(defaultNodeLabel) {
+                            git url: gitUrl, branch: gitBranch, changelog: false
+
+                            echo "Suche nach GRETL-Jobs mit Task: ${taskToRun}"
+                            def gradleFiles = []
+                            if (params.JOB_FILTER) {
+                                echo "Suche in GRETL-Job mit Namen: ${cleanedName}"
+                                gradleFiles = findFiles(glob: "${cleanedName}/*.gradle").toList()
+                            }
+                            else {
+                                echo "Suche in allen GRETL-Jobs"
+                                gradleFiles = findFiles(glob: "*/*.gradle").toList()
+                            }
+
+                            // Gradle-Dateien pro Verzeichnis zusammenfassen,
+                            // damit jeder GRETL-Job nur einmal verarbeitet wird
+                            def filesByDir = [:]
+                            for (int i = 0; i < gradleFiles.size(); i++) {
+                                def path = gradleFiles[i].path
+                                def projectDir = path.substring(0, path.lastIndexOf('/'))
+                                if (!filesByDir.containsKey(projectDir)) {
+                                    filesByDir[projectDir] = []
+                                }
+                                filesByDir[projectDir].add(path)
+                            }
+                            def projectDirs = filesByDir.keySet() as List
+                            jobsChecked = projectDirs.size()
+                            echo "  Gefundene potentielle GRETL-Jobs: ${jobsChecked}"
+
+                            for (int i = 0; i < projectDirs.size(); i++) {
+                                def projectDir = projectDirs[i]
+                                def files = filesByDir[projectDir]
+
+                                // Multi-Project-Build: Tasks der Subprojekte stehen nicht im Root-Verzeichnis,
+                                // daher immer prüfen. Sonst nur, wenn der Task-Name in einer Gradle-Datei vorkommt.
+                                def multiProject = fileExists("${projectDir}/settings.gradle")
+                                def containsTask = multiProject
+                                for (int j = 0; j < files.size() && !containsTask; j++) {
+                                    containsTask = readFile(file: files[j]).contains(taskToRun)
+                                }
+                                if (!containsTask) {
+                                    continue
+                                }
+
+                                // nodeLabel aus job.properties lesen
+                                def nodeLabel = defaultNodeLabel
+                                def jobPropertiesFile = "${projectDir}/job.properties"
+                                if (fileExists(jobPropertiesFile)) {
+                                    def lines = readFile(file: jobPropertiesFile).readLines()
+                                    for (int j = 0; j < lines.size(); j++) {
+                                        def line = lines[j].trim()
+                                        if (line.startsWith("nodeLabel=")) {
+                                            def value = line.substring(line.indexOf('=') + 1).trim()
+                                            if (value) {
+                                                nodeLabel = value
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!projectsByNodeLabel.containsKey(nodeLabel)) {
+                                    projectsByNodeLabel[nodeLabel] = []
+                                }
+                                projectsByNodeLabel[nodeLabel].add([dir: projectDir, multiProject: multiProject])
+                            }
+
+                            def nodeLabelsFound = projectsByNodeLabel.keySet() as List
+                            for (int i = 0; i < nodeLabelsFound.size(); i++) {
+                                echo "  Agent '${nodeLabelsFound[i]}': ${projectsByNodeLabel[nodeLabelsFound[i]].size()} GRETL-Job(s) zu prüfen"
+                            }
                         }
-                        else {
-                            // Alle build.gradle Dateien finden
-                            echo "Suche in allen GRETL-Jobs"
-                            gradleProjects = findFiles(glob: "*/*.gradle").toList().unique()
-                            echo "  Gefundene potentielle GRETL-Jobs: ${gradleProjects.size()}"
-                        }
+                    }
 
-                        // Statistik
-                        def jobsFound = 0
-                        def jobsErrors = 0
-                        def tasksFound = 0
-                        def tasksExecuted = 0
+                    // Einen GRETL-Job verarbeiten (im aktuellen Workspace und GRETL-Container)
+                    def processProject = { project ->
+                        def projectDir = project.dir
 
-                        // Jeden GRETL-Job verarbeiten
-                        gradleProjects.each { project ->
-                            def projectPath = project.path
-                            def projectDir = projectPath.substring(0, projectPath.lastIndexOf('/'))
+                        //listen to build abort signals while looping
+                        sleep(time: 10, unit: 'MILLISECONDS')
 
-                            def isSettingsGradle = projectPath.contains("settings.gradle")
+                        try {
+                            echo '__________________________________________________________'
+                            if (project.multiProject) {
+                                echo "🔎 Prüfe Multi-Project-Build in ${projectDir}"
+                            }
+                            else {
+                                echo "🔎 Task(s) vom Typ '${taskToRun}' in ${projectDir} gefunden"
+                            }
 
-                            //echo "Prüfe GRETL-Job in: ${projectDir}"
+                            // Extrahieren der Default-Tasks
+                            def defaultTasks = []
+                            def defaultTaskLine = ""
+                            def taskOutput = ""
+
+                            dir(projectDir) {
+                                echo "🗺️ Default-Tasks abfragen"
+                                // Führt 'gretl tasks' aus und speichert die Ausgabe
+                                taskOutput = sh(script: "${gradleCommand} tasks", returnStdout: true).trim()
+                            }
 
                             //listen to build abort signals while looping
                             sleep(time: 10, unit: 'MILLISECONDS')
 
-                            try {
-
-                                if (isSettingsGradle){
-                                    echo '__________________________________________________________'
-                                    echo "🔎 Prüfe Multi-Project-Build in ${projectDir}"
+                            taskOutput.readLines().each { line ->
+                                if (line.trim().startsWith("Default tasks:")) {
+                                    defaultTaskLine = line.trim()
                                 }
-                                else{
-                                    // Inhalt der build.gradle Datei lesen
-                                    def buildFileContent = readFile(file: projectPath)
+                            }
+                            if (defaultTaskLine) {
+                                // Entferne "Default tasks: " vom Beginn der Zeile
+                                def tasksString = defaultTaskLine.replace("Default tasks:", "").trim()
+                                // Teile den String an Kommas
+                                defaultTasks = tasksString.split(",").collect { it.trim() }
+                            }
+                            else {
+                                echo "❌ Default-Tasks nicht verfügbar in ${projectDir}"
+                                currentBuild.result = 'FAILURE'
+                                return
+                            }
+                            echo "Gefundene Default-Tasks: ${defaultTasks.join(', ')}"
 
-                                    // Textsuche nach Task-Definitionen
-                                    def containsTask = (buildFileContent =~ /${taskToRun}/).find()
+                            // Suchen nach Default-Tasks, die dem Namen entsprechen oder ihn enthalten
+                            def matchingTasks = []
+                            if (taskToRun) {
+                                matchingTasks = defaultTasks.findAll { it.contains(taskToRun) }
+                            }
 
-                                    if (containsTask) {
-                                        echo '__________________________________________________________'
-                                        echo "🔎 Task(s) vom Typ '${taskToRun}' in ${projectDir} gefunden"
+                            if (matchingTasks.isEmpty()) {
+                                echo "Keine Default-Tasks gefunden, die '${taskToRun}' enthalten."
+                            }
+                            else {
+                                echo "Gefundene passende Default-Tasks: ${matchingTasks.join(', ')}"
+                                jobsFound++
+                                tasksFound += matchingTasks.size()
+
+                                try {
+                                    dir(projectDir) {
+                                        echo "🚀 Start!"
+                                        sh "${gradleCommand} ${matchingTasks.join(' ')} --console=plain"
                                     }
-                                    else{
-                                        // Überspringen des Projects, wenn kein Task gefunden werden kann
-                                        return
+                                    tasksExecuted += matchingTasks.size()
+                                    echo "✅ ${matchingTasks.size()} Task(s) in ${projectDir} erfolgreich ausgeführt"
+                                } catch (Exception e) {
+                                    // catch build abort signals
+                                    if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
+                                        throw e
                                     }
+                                    echo "❌ Fehler beim Ausführen von Task(s) in ${projectDir}: ${e.message}"
+                                    currentBuild.result = 'FAILURE'
                                 }
+                            }
 
-                                // Extrahieren der Default-Tasks
-                                def defaultTasks = []
-                                def defaultTaskLine = ""
-                                def taskOutput = ""
+                        } catch (Exception e) {
+                            // catch build abort signals
+                            if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
+                                echo "❌ Build was cancelled: ${e.message}"
+                                throw e  // Re-throw to abort
+                            }
+                            echo "❌ Fehler beim Verarbeiten des GRETL-Jobs in ${projectDir}: ${e.message}"
+                            jobsErrors++
+                            if (!project.multiProject) {
+                                currentBuild.result = 'FAILURE'
+                            }
+                        }
+                    }
 
-                                dir(projectDir){
-                                    echo "🗺️ Default-Tasks abfragen"
-                                    // Führt 'gretl tasks' aus und speichert die Ausgabe
-                                    taskOutput = sh(script: "${gradleCommand} tasks", returnStdout: true).trim()
-                                }
+                    // GRETL-Jobs pro nodeLabel auf dem passenden Jenkins Agent ausführen
+                    def nodeLabels = projectsByNodeLabel.keySet() as List
+                    if (nodeLabels.isEmpty()) {
+                        echo "Keine GRETL-Jobs mit Task '${taskToRun}' gefunden."
+                    }
+                    for (int i = 0; i < nodeLabels.size(); i++) {
+                        def nodeLabel = nodeLabels[i]
+                        def projects = projectsByNodeLabel[nodeLabel]
 
-                                //listen to build abort signals while looping
-                                sleep(time: 10, unit: 'MILLISECONDS')
-
-                                taskOutput.readLines().each { line ->
-                                    if (line.trim().startsWith("Default tasks:")) {
-                                        defaultTaskLine = line.trim()
+                        stage("Tasks ausführen: ${nodeLabel}") {
+                            node(nodeLabel) {
+                                git url: gitUrl, branch: gitBranch, changelog: false
+                                container('gretl') {
+                                    for (int j = 0; j < projects.size(); j++) {
+                                        processProject(projects[j])
                                     }
-                                }
-                                if (defaultTaskLine) {
-                                    // Entferne "Default tasks: " vom Beginn der Zeile
-                                    def tasksString = defaultTaskLine.replace("Default tasks:", "").trim()
-                                    // Teile den String an Kommas
-                                    defaultTasks = tasksString.split(",").collect { it.trim() }
-                                }
-                                else{
-                                    echo "❌ Default-Tasks nicht verfügbar in ${projectDir}"
-                                    currentBuild.result = 'FAILED'
-                                    return
-                                }
-                                echo "Gefundene Default-Tasks: ${defaultTasks.join(', ')}"
-
-                                // Parameter für den zu suchenden Task-Namen
-                                def targetTaskName = params.TASK_NAME ?: ""
-
-                                // Suchen nach Default-Tasks, die dem Namen entsprechen oder ihn enthalten
-                                def matchingTasks = []
-                                if (targetTaskName) {
-                                    matchingTasks = defaultTasks.findAll { it.contains(targetTaskName) }
-                                }
-
-                                if (matchingTasks.isEmpty()) {
-                                    echo "Keine Default-Tasks gefunden, die '${targetTaskName}' enthalten."
-                                } else {
-                                    echo "Gefundene passende Default-Tasks: ${matchingTasks.join(', ')}"
-                                    jobsFound++
-                                    tasksFound += matchingTasks.size()
-
-                                    //echo "Führe alle passenden Default-Tasks aus"
-                                    try {
-                                        dir(projectDir){
-                                            echo "🚀 Start!"
-                                            def gradleOutput = sh "${gradleCommand} ${matchingTasks.join(' ')} --console=plain"
-                                            echo gradleOutput
-                                        }
-                                        tasksExecuted += matchingTasks.size()
-                                        echo "✅ ${matchingTasks.size()} Task(s) in ${projectDir} erfolgreich ausgeführt"
-                                    } catch (Exception e) {
-                                        echo "❌ Fehler beim Ausführen von Task(s) in ${projectDir}: ${e.message}"
-                                        currentBuild.result = 'FAILED'
-                                    }
-                                }
-
-                            } catch (Exception e) {
-                                // catch build abort signals
-                                if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
-                                    echo "❌ Build was cancelled: ${e.message}"
-                                    throw e  // Re-throw to abort
-                                }
-                                echo "❌ Fehler beim Lesen oder Verarbeiten der build.gradle in ${projectDir}: ${e.message}"
-                                jobsErrors++;
-                                if (!isSettingsGradle){
-                                    currentBuild.result = 'FAILED'
                                 }
                             }
                         }
-
-                        // Zusammenfassung ausgeben
-                        echo "======= Zusammenfassung ============================"
-                        echo "Task-Name: ${taskToRun}"
-                        if (params.JOB_FILTER){
-                            def rawName = params.JOB_FILTER_NAME.trim()
-                            //verhindere Path Traversal
-                            def cleanedName = rawName.replaceAll(/^([.]{1,2}\/)+|^\/+/, "")
-                            echo "Suche nur GRETL-Jobs mit Namen: ${cleanedName}"
-                        }
-                        echo "Gefundene GRETL-Jobs: ${gradleProjects.size()}"
-                        echo "GRETL-Jobs mit Task '${taskToRun}': ${jobsFound}"
-                        echo "  davon fehlerhafte GRETL-Jobs: ${jobsErrors}"
-                        echo "Geplante auszuführende Tasks:  ${tasksFound}"
-                        echo "Erfolgreich ausgeführte Tasks: ${tasksExecuted}"
-                        echo "===================================================="
                     }
+
+                    // Zusammenfassung ausgeben
+                    echo "======= Zusammenfassung ============================"
+                    echo "Task-Name: ${taskToRun}"
+                    if (params.JOB_FILTER) {
+                        echo "Suche nur GRETL-Jobs mit Namen: ${cleanedName}"
+                    }
+                    echo "Gefundene GRETL-Jobs: ${jobsChecked}"
+                    echo "GRETL-Jobs mit Task '${taskToRun}': ${jobsFound}"
+                    echo "  davon fehlerhafte GRETL-Jobs: ${jobsErrors}"
+                    echo "Geplante auszuführende Tasks:  ${tasksFound}"
+                    echo "Erfolgreich ausgeführte Tasks: ${tasksExecuted}"
+                    echo "===================================================="
                 }
             }
         }
@@ -199,7 +261,7 @@ pipeline {
         success {
             script {
                 if (params.UPDATE_FEATURES) {
-                    echo "✅ Alle gefundenen '${params.TASK_NAME}'-Tasks wurden erfolgreich gestartet."
+                    echo "✅ Alle gefundenen '${params.TASK_NAME}'-Tasks wurden erfolgreich ausgeführt."
                 }
             }
             echo "✅✅ GRETL-Job ${JOB_NAME} (${BUILD_DISPLAY_NAME}) abgeschlossen"
