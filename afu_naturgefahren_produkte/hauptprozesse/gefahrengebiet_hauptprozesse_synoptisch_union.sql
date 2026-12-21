@@ -1,7 +1,7 @@
 WITH
 multipoly AS (
     SELECT
-        ST_CollectionExtract(ST_Union(poly, 0.001), 3) AS mpoly,
+        ST_Union(poly, 0.001) AS mpoly,
         gef_max,
         charakterisierung,
         hauptprozess

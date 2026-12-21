@@ -827,7 +827,7 @@ Union und dump sorgen dafür, dass Flächen gleicher Teilprozesse, Intensität u
         teilprozess,
         jaehrlichkeit,
         intensitaet,
-        ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         alle_teilprozesse
     GROUP BY 

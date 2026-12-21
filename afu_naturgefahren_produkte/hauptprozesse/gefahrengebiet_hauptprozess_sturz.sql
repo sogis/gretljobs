@@ -92,7 +92,7 @@ hauptprozess_sturz AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         hauptprozess_sturz_clean_prio_clip
     GROUP BY 

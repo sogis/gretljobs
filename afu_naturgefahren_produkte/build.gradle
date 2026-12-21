@@ -34,12 +34,12 @@ Koordinaten werden an der Quelle auf 1 mm gerundet und nicht nachträglich:
   (vorbereitung/eingangsdaten_runden.sql). Neue Eingangstabellen dort ergänzen.
 - Alle Verschnitte (ST_Union, ST_Difference, ST_UnaryUnion) rechnen mit gridSize 0.001,
   damit auch neu entstehende Schnittpunkte auf dem Raster liegen.
-  Ihre Resultate werden mit ST_CollectionExtract(..., 3) auf Flächen beschränkt, weil Teile
-  schmaler als 1 mm sonst als Linien zurückkommen.
-- Ausnahme: Die Klinge (blade) in den LATERAL-Abfragen wird ohne gridSize vereinigt.
+- Das Resultat von ST_Difference wird mit ST_CollectionExtract(..., 3) auf Flächen beschränkt,
+  weil Teile schmaler als 1 mm sonst als Linien zurückkommen. Bei ST_Union als Aggregat und
+  ST_UnaryUnion ist das nicht nötig.
+- Ausnahme: "blade" in den LATERAL-Statements wird ohne gridSize vereinigt.
   Sie wird nur in der umgebenden ST_Difference(..., 0.001) verwendet, die das Resultat
   auf das Raster bringt. Ohne gridSize ist die Vereinigung deutlich schneller.
-Neue SQL-Skripte müssen diesem Muster folgen.
 */
 
 // PROCESSING VORBEREITUNG UND IMPORT 

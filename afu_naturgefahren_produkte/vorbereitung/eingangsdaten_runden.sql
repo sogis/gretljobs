@@ -5,9 +5,9 @@ auf dem 1-mm-Raster. Die Verarbeitungsskripte runden nicht mehr selbst, ihre Ver
 mit derselben Rasterweite (gridSize 0.001). Neue Eingangstabellen müssen hier ergänzt werden.
 
 Beim Runden kann eine Fläche mit einer Engstelle unter 1 mm in Teile zerfallen. Darum wird die Spalte
-auf MultiPolygon umgestellt (in den Modellen meist SURFACE/AREA = Polygon). Das ist unbedenklich, weil die
-Processing-DB für jeden Lauf neu aufgebaut wird und aus diesen Schemas nichts exportiert wird
-(copy_to_edit liest nur afu_naturgefahren_staging_v1).
+auf MultiPolygon umgestellt (in den Modellen meist SURFACE/AREA = Polygon). Das betrifft nur die
+Eingangstabellen in der temporären Processing-DB. In die Edit-DB zurückkopiert werden nur die fertigen
+Produkte aus dem Schema afu_naturgefahren_staging_v1 der Processing-DB, dessen Spaltentypen unverändert bleiben.
 Flächen, die schmaler als 1 mm sind, verschwinden beim Runden ganz und werden gelöscht.
 */
 

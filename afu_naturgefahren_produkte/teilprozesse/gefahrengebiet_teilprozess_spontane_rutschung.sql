@@ -114,7 +114,7 @@ orig_dataset AS (
         teilprozess,
         gefahrenstufe,
         charakterisierung,
-        ST_CollectionExtract(ST_Union(geometrie, 0.001), 3) AS geometrie,
+        ST_Union(geometrie, 0.001) AS geometrie,
         datenherkunft,
         auftrag_neudaten
     FROM 
