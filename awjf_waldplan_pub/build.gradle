@@ -7,7 +7,7 @@ apply plugin: 'ch.so.agi.gretl'
 defaultTasks 'publishPubWalduebersicht', 'updateSearchIndex_1'
 
 // Multiline-Text ist im Task nicht möglich, darum als Variable
-def importModelsPub = 
+def importModelsPub =
     'SO_AGI_MOpublic_20240711;' +
     'SO_AWJF_Waldplan_Publikation_20250312;'
 
@@ -162,13 +162,15 @@ tasks.register('copyDataFromPub', Db2Db) {
 // ------------------------------------------------------------
 // Loop über alle Gemeinden
 // ------------------------------------------------------------
-def gemeindeliste // leere Gemeindeliste
+def gemeindeliste = [] // leere Gemeindeliste
 
 // Wenn als bfsnr-Variable 'alle_gemeinden' übergeben wird, werden alle Gemeinden publiziert,
 // andernfalls die angegebene bfsnr.
+// Ohne bfsnr (z.B. 'gretl tasks' oder Aktualisierung Suchindex) werden keine Gemeinde-Tasks registriert.
+def bfsnr = findProperty('bfsnr')?.toString()?.trim()
 if (bfsnr == 'alle_gemeinden'){
     gemeindeliste = BfsNrGemeinden
-} else {
+} else if (bfsnr) {
     gemeindeliste = [bfsnr.toInteger()]
 }
 
@@ -256,6 +258,11 @@ tasks.register('transferAlleGemeinden') {
     dependsOn {
         gemeindeliste.collect { bfs ->
             tasks.named("transferData_${bfs}")
+        }
+    }
+    doFirst {
+        if (gemeindeliste.isEmpty()) {
+            throw new GradleException("Parameter 'bfsnr' fehlt: -Pbfsnr=<BFS-Nr.> oder -Pbfsnr=alle_gemeinden angeben")
         }
     }
 }
