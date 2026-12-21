@@ -36,6 +36,16 @@ pipeline {
                     def gitUrl = "${env.GIT_REPO_URL}"
                     def gitBranch = "${params.BRANCH ?: 'main'}"
 
+                    // Platzhalter für die Processing-DB: Einige GRETL-Jobs verwenden dbUriProcessing usw.,
+                    // die sonst nur in ihrem eigenen Jenkinsfile (Processing-Pod-Template) gesetzt werden.
+                    // Ohne diese Werte schlägt bereits 'gretl tasks' fehl. Die Suchindex-Tasks brauchen
+                    // die Processing-DB nicht, daher genügen Platzhalter.
+                    def processingDbPlaceholders = [
+                        "ORG_GRADLE_PROJECT_dbUriProcessing=${env.ORG_GRADLE_PROJECT_dbUriProcessing ?: 'jdbc:postgresql://127.0.0.1/processing_placeholder'}",
+                        "ORG_GRADLE_PROJECT_dbUserProcessing=${env.ORG_GRADLE_PROJECT_dbUserProcessing ?: 'processing_placeholder'}",
+                        "ORG_GRADLE_PROJECT_dbPwdProcessing=${env.ORG_GRADLE_PROJECT_dbPwdProcessing ?: 'processing_placeholder'}"
+                    ]
+
                     def cleanedName = ''
                     if (params.JOB_FILTER) {
                         //verhindere Path Traversal
@@ -215,20 +225,29 @@ pipeline {
                             }
 
                             def nodeLabelsFound = projectsByNodeLabel.keySet() as List
-                            for (int i = 0; i < nodeLabelsFound.size(); i++) {
-                                echo "  Agent '${nodeLabelsFound[i]}': ${projectsByNodeLabel[nodeLabelsFound[i]].size()} GRETL-Job(s) zu prüfen"
-                            }
                             if (nodeLabelsFound.isEmpty()) {
                                 echo "Keine GRETL-Jobs mit Task '${taskToRun}' gefunden."
+                            }
+                            else {
+                                echo '__________________________________________________________'
+                                echo '🗺️ Liste mit allen verwendeten GRETL-Versionen'
+                                for (int i = 0; i < nodeLabelsFound.size(); i++) {
+                                    echo "  Agent '${nodeLabelsFound[i]}': ${projectsByNodeLabel[nodeLabelsFound[i]].size()} GRETL-Job(s) zu prüfen"
+                                }
+                                echo '__________________________________________________________'
                             }
                         }
 
                         def defaultProjects = projectsByNodeLabel[defaultNodeLabel]
                         if (defaultProjects) {
+
+                            echo "🖥️ GRETL-NodeLabel = ${defaultNodeLabel}"
                             stage("Tasks ausführen: ${defaultNodeLabel}") {
                                 container('gretl') {
-                                    for (int j = 0; j < defaultProjects.size(); j++) {
-                                        processProject(defaultProjects[j])
+                                    withEnv(processingDbPlaceholders) {
+                                        for (int j = 0; j < defaultProjects.size(); j++) {
+                                            processProject(defaultProjects[j])
+                                        }
                                     }
                                 }
                             }
@@ -247,9 +266,12 @@ pipeline {
                         stage("Tasks ausführen: ${nodeLabel}") {
                             node(nodeLabel) {
                                 git url: gitUrl, branch: gitBranch, changelog: false
+                                echo "🖥️ GRETL-NodeLabel = ${nodeLabel}"
                                 container('gretl') {
-                                    for (int j = 0; j < projects.size(); j++) {
-                                        processProject(projects[j])
+                                    withEnv(processingDbPlaceholders) {
+                                        for (int j = 0; j < projects.size(); j++) {
+                                            processProject(projects[j])
+                                        }
                                     }
                                 }
                             }
