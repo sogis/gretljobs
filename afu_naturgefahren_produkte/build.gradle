@@ -27,7 +27,19 @@ ext {
 /*
 Der Job AfU_Naturgefahren_Produkte erstellt aus den neuen und alten Naturgefahren-Daten verschiedene Naturgefahren-Produkte (Karten). 
 In einem ersten schritt werden auf der temporär gestarteten Datenbank die benötigten Schemata angelegt und die Daten importiert. Dann werden die Verschnitte durchgeführt. 
-In einem letzten Schritt werden die Daten noch gesäubert und auf die Edit-DB kopiert. 
+In einem letzten Schritt werden die Daten auf die Edit-DB kopiert. 
+
+Koordinaten werden an der Quelle auf 1 mm gerundet und nicht nachträglich:
+- Der Task eingangsdaten_runden rundet alle Eingangstabellen in der Processing-DB
+  (vorbereitung/eingangsdaten_runden.sql). Neue Eingangstabellen dort ergänzen.
+- Alle Verschnitte (ST_Union, ST_Difference, ST_UnaryUnion) rechnen mit gridSize 0.001,
+  damit auch neu entstehende Schnittpunkte auf dem Raster liegen.
+- Das Resultat von ST_Difference wird mit ST_CollectionExtract(..., 3) auf Flächen beschränkt,
+  weil Teile schmaler als 1 mm sonst als Linien zurückkommen. Bei ST_Union als Aggregat und
+  ST_UnaryUnion ist das nicht nötig.
+- Ausnahme: "blade" in den LATERAL-Statements wird ohne gridSize vereinigt.
+  Sie wird nur in der umgebenden ST_Difference(..., 0.001) verwendet, die das Resultat
+  auf das Raster bringt. Ohne gridSize ist die Vereinigung deutlich schneller.
 */
 
 // PROCESSING VORBEREITUNG UND IMPORT 
@@ -212,10 +224,18 @@ task import_hoheitsgrenzen(type: Ili2pgImport, dependsOn: export_hoheitsgrenzen)
     deleteData = true
 }
 
+// EINGANGSDATEN AUFBEREITEN
+
+task eingangsdaten_runden(type: SqlExecutor, dependsOn: import_hoheitsgrenzen) {
+    description = "Rundet alle Eingangsgeometrien in der Processing-DB auf 1 mm"
+    database = [dbUriProcessing, dbUserProcessing, dbPwdProcessing]
+    sqlFiles = files('vorbereitung/eingangsdaten_runden.sql')
+}
+
 // SYNOPTISCHE INTENSITÄT
 
 
-task synoptische_intensitaet(type: SqlExecutor, dependsOn: import_hoheitsgrenzen) {
+task synoptische_intensitaet(type: SqlExecutor, dependsOn: eingangsdaten_runden) {
     description = "Berechnung der synoptischen Intensität mit den neuen Daten"
     database = [dbUriProcessing, dbUserProcessing, dbPwdProcessing]
     sqlFiles = files('synoptische_intensitaet.sql')
@@ -714,17 +734,9 @@ task kueberschwemmung_geschwindigkeit(type: SqlExecutor, dependsOn: kuebermurung
     sqlParameters = [kennung: "'"+auftragskennung+"'"]
 }
 
-//Geometriebereinigung
-
-task clean_geometry(type: SqlExecutor, dependsOn: kueberschwemmung_geschwindigkeit) {
-    description = "Bereinigung der Geometrien durch st_reducePrecision"
-    database = [dbUriProcessing, dbUserProcessing, dbPwdProcessing]
-    sqlFiles = files('geometrie_bereinigung.sql')
-}
-
 //In die Edit-DB kopieren
 
-task truncate_edit_db_tables(type: SqlExecutor, dependsOn: clean_geometry) {
+task truncate_edit_db_tables(type: SqlExecutor, dependsOn: kueberschwemmung_geschwindigkeit) {
     database = [dbUriEdit, dbUserEdit, dbPwdEdit]
     sqlFiles = files('vorbereitung/truncate_table.sql')
 }

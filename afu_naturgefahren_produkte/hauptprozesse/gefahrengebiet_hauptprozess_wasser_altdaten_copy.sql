@@ -54,7 +54,7 @@ basket AS (
         a.charakterisierung, 
         a.teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -77,7 +77,7 @@ basket AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        ST_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         hauptprozess_alt_wasser_prio_clip
     GROUP BY 

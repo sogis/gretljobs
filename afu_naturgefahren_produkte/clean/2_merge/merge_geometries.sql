@@ -26,7 +26,7 @@ WITH
 merged AS ( -- Gemergte neue Geometrie der Root-Polygone, in welche andere Polygone aufgelöst werden
     SELECT 
         _root_id_ref,
-        ST_Multi(ST_Union(geometrie)) AS merged_geom
+        ST_Multi(ST_Union(geometrie, 0.001)) AS merged_geom
     FROM 
         public.poly_cleanup
     WHERE
@@ -38,7 +38,7 @@ merged AS ( -- Gemergte neue Geometrie der Root-Polygone, in welche andere Polyg
 ,merged_unary AS ( -- Auflösen interner aneinandergrenzender Parts in den Multipolygonen
     SELECT 
         _root_id_ref,
-        ST_Multi(ST_UnaryUnion(merged_geom)) AS merged_geom
+        ST_Multi(ST_UnaryUnion(merged_geom, 0.001)) AS merged_geom
     FROM 
         merged
 )

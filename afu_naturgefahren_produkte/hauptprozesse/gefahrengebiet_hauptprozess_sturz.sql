@@ -69,7 +69,7 @@ hauptprozess_sturz AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -92,7 +92,7 @@ hauptprozess_sturz AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        st_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         hauptprozess_sturz_clean_prio_clip
     GROUP BY 

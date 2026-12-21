@@ -61,7 +61,7 @@ teilprozesse_spont_rutsch_und_hangmuren AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -101,7 +101,7 @@ teilprozesse_spont_rutsch_und_hangmuren AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -170,7 +170,7 @@ teilprozesse_spont_rutsch_und_hangmuren AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -189,7 +189,7 @@ teilprozesse_spont_rutsch_und_hangmuren AS (
 
 ,hauptprozess_rutschung_boundary AS (
     SELECT 
-        ST_Union(ST_boundary(geometrie)) AS geometrie
+        ST_Union(ST_Boundary(geometrie), 0.001) AS geometrie
     FROM
         hauptprozess_rutschung_clean_prio_clip
 )
@@ -246,7 +246,7 @@ teilprozesse_spont_rutsch_und_hangmuren AS (
         gefahrenstufe,
         charakterisierung,
         teilprozess,
-        st_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         hauptprozess_rutschung_charakterisierung_agg
     group by 

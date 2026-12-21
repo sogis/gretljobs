@@ -136,7 +136,7 @@ orig_dataset AS (
         a.gefahrenstufe,
         a.charakterisierung,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie, 
         a.datenherkunft,
@@ -160,7 +160,7 @@ orig_dataset AS (
         teilprozess,
         gefahrenstufe,
         charakterisierung,
-        st_union(geometrie) AS geometrie,
+        ST_Union(geometrie, 0.001) AS geometrie,
         datenherkunft,
         auftrag_neudaten
     FROM 

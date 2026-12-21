@@ -102,7 +102,7 @@ attribute_mapping_hangmure AS (
         a.charakterisierung, 
         teilprozess,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -121,7 +121,7 @@ attribute_mapping_hangmure AS (
 
 ,rutschung_boundary AS (
   SELECT 
-    ST_union(ST_boundary(geometrie)) AS geometrie
+    ST_Union(ST_Boundary(geometrie), 0.001) AS geometrie
   FROM
     rutschung_prio_clip
 )
@@ -195,7 +195,7 @@ SELECT
     gefahrenstufe,
     charakterisierung,
     teilprozess,
-    geometrie,
+    ST_Multi(geometrie) AS geometrie, --Im neuen Modell sind Multi-Polygone
     'Altdaten' AS datenherkunft, 
     null AS auftrag_neudaten   
 FROM 

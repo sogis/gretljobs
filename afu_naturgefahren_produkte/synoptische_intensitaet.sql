@@ -68,7 +68,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -164,7 +164,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -221,7 +221,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -306,7 +306,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -363,7 +363,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -452,7 +452,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -548,7 +548,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -644,7 +644,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -775,7 +775,7 @@ Die Flächen werden nun gemäss ihrer Priorisierung verschnitten. Die Fläche mi
         a.jaehrlichkeit,
         a.intensitaet,
         ST_Multi(COALESCE(
-            ST_Difference(a.geometrie, blade.geometrie),
+            ST_CollectionExtract(ST_Difference(a.geometrie, blade.geometrie, 0.001), 3),
             a.geometrie
         )) AS geometrie
     FROM  
@@ -827,7 +827,7 @@ Union und dump sorgen dafür, dass Flächen gleicher Teilprozesse, Intensität u
         teilprozess,
         jaehrlichkeit,
         intensitaet,
-        st_union(geometrie) AS geometrie
+        ST_Union(geometrie, 0.001) AS geometrie
     FROM 
         alle_teilprozesse
     GROUP BY 
