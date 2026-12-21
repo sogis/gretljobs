@@ -12,9 +12,6 @@ pipeline {
                 name: 'UPDATE_FEATURES'
         )
 
-        // TODO: Parameter needed for toggling DELETION of the entire feature search index
-        // choice(name: 'UPDATE_FEATURES', choices: ['NO', 'UPDATE', 'DELETE_UPDATE'], description: 'Update entire feature search index: complete rebuild of the feature search index')
-
         string(name: 'TASK_NAME', defaultValue: 'updateSearchIndex', description: 'Name of the GRETL task to be started to rebuild the feature search index. Evaluated with contains().')
 
         booleanParam(defaultValue: false,
@@ -59,6 +56,25 @@ pipeline {
                     def tasksFound = 0
                     def tasksExecuted = 0
 
+                    // Build-Abbruch erkennen: Beim Abbrechen wird der laufende gretl-Prozess beendet (SIGTERM/SIGINT).
+                    // 'sh' wirft dann oft keine FlowInterruptedException, sondern eine AbortException
+                    // mit "exit code 143" bzw. "130". Ohne diese Prüfung würde die Schleife einfach
+                    // mit dem nächsten GRETL-Job weitermachen.
+                    def isBuildAbort = { Throwable e ->
+                        if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException
+                                || e instanceof InterruptedException) {
+                            return true
+                        }
+                        return (e instanceof hudson.AbortException) && (e.message ==~ /.*exit code (143|130)\b.*/)
+                    }
+                    def abortBuild = { Throwable e ->
+                        if (currentBuild.result != 'ABORTED') {     // nur einmal melden (verschachtelte catch-Blöcke)
+                            echo "❌ Build wurde abgebrochen: ${e.message}"
+                            currentBuild.result = 'ABORTED'
+                        }
+                        throw e
+                    }
+
                     // Einen GRETL-Job verarbeiten (im aktuellen Workspace und GRETL-Container)
                     def processProject = { project ->
                         def projectDir = project.dir
@@ -102,7 +118,12 @@ pipeline {
                             }
                             else {
                                 echo "❌ Default-Tasks nicht verfügbar in ${projectDir}"
-                                currentBuild.result = 'FAILURE'
+                                if (project.multiProject) {
+                                    //some multi build project do not provide default tasks: do nothing
+                                }
+                                else {
+                                    currentBuild.result = 'FAILURE'
+                                }
                                 return
                             }
                             echo "Gefundene Default-Tasks: ${defaultTasks.join(', ')}"
@@ -129,9 +150,8 @@ pipeline {
                                     tasksExecuted += matchingTasks.size()
                                     echo "✅ ${matchingTasks.size()} Task(s) in ${projectDir} erfolgreich ausgeführt"
                                 } catch (Exception e) {
-                                    // catch build abort signals
-                                    if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
-                                        throw e
+                                    if (isBuildAbort(e)) {
+                                        abortBuild(e)
                                     }
                                     echo "❌ Fehler beim Ausführen von Task(s) in ${projectDir}: ${e.message}"
                                     currentBuild.result = 'FAILURE'
@@ -139,10 +159,8 @@ pipeline {
                             }
 
                         } catch (Exception e) {
-                            // catch build abort signals
-                            if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
-                                echo "❌ Build was cancelled: ${e.message}"
-                                throw e  // Re-throw to abort
+                            if (isBuildAbort(e)) {
+                                abortBuild(e)
                             }
                             echo "❌ Fehler beim Verarbeiten des GRETL-Jobs in ${projectDir}: ${e.message}"
                             jobsErrors++
