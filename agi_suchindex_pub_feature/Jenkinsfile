@@ -49,83 +49,6 @@ pipeline {
                     def tasksFound = 0
                     def tasksExecuted = 0
 
-                    // Kandidaten pro nodeLabel: [nodeLabel: [[dir: ..., multiProject: true|false], ...]]
-                    def projectsByNodeLabel = [:]
-
-                    stage('GRETL-Jobs ermitteln') {
-                        node(defaultNodeLabel) {
-                            git url: gitUrl, branch: gitBranch, changelog: false
-
-                            echo "Suche nach GRETL-Jobs mit Task: ${taskToRun}"
-                            def gradleFiles = []
-                            if (params.JOB_FILTER) {
-                                echo "Suche in GRETL-Job mit Namen: ${cleanedName}"
-                                gradleFiles = findFiles(glob: "${cleanedName}/*.gradle").toList()
-                            }
-                            else {
-                                echo "Suche in allen GRETL-Jobs"
-                                gradleFiles = findFiles(glob: "*/*.gradle").toList()
-                            }
-
-                            // Gradle-Dateien pro Verzeichnis zusammenfassen,
-                            // damit jeder GRETL-Job nur einmal verarbeitet wird
-                            def filesByDir = [:]
-                            for (int i = 0; i < gradleFiles.size(); i++) {
-                                def path = gradleFiles[i].path
-                                def projectDir = path.substring(0, path.lastIndexOf('/'))
-                                if (!filesByDir.containsKey(projectDir)) {
-                                    filesByDir[projectDir] = []
-                                }
-                                filesByDir[projectDir].add(path)
-                            }
-                            def projectDirs = filesByDir.keySet() as List
-                            jobsChecked = projectDirs.size()
-                            echo "  Gefundene potentielle GRETL-Jobs: ${jobsChecked}"
-
-                            for (int i = 0; i < projectDirs.size(); i++) {
-                                def projectDir = projectDirs[i]
-                                def files = filesByDir[projectDir]
-
-                                // Multi-Project-Build: Tasks der Subprojekte stehen nicht im Root-Verzeichnis,
-                                // daher immer prüfen. Sonst nur, wenn der Task-Name in einer Gradle-Datei vorkommt.
-                                def multiProject = fileExists("${projectDir}/settings.gradle")
-                                def containsTask = multiProject
-                                for (int j = 0; j < files.size() && !containsTask; j++) {
-                                    containsTask = readFile(file: files[j]).contains(taskToRun)
-                                }
-                                if (!containsTask) {
-                                    continue
-                                }
-
-                                // nodeLabel aus job.properties lesen
-                                def nodeLabel = defaultNodeLabel
-                                def jobPropertiesFile = "${projectDir}/job.properties"
-                                if (fileExists(jobPropertiesFile)) {
-                                    def lines = readFile(file: jobPropertiesFile).readLines()
-                                    for (int j = 0; j < lines.size(); j++) {
-                                        def line = lines[j].trim()
-                                        if (line.startsWith("nodeLabel=")) {
-                                            def value = line.substring(line.indexOf('=') + 1).trim()
-                                            if (value) {
-                                                nodeLabel = value
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (!projectsByNodeLabel.containsKey(nodeLabel)) {
-                                    projectsByNodeLabel[nodeLabel] = []
-                                }
-                                projectsByNodeLabel[nodeLabel].add([dir: projectDir, multiProject: multiProject])
-                            }
-
-                            def nodeLabelsFound = projectsByNodeLabel.keySet() as List
-                            for (int i = 0; i < nodeLabelsFound.size(); i++) {
-                                echo "  Agent '${nodeLabelsFound[i]}': ${projectsByNodeLabel[nodeLabelsFound[i]].size()} GRETL-Job(s) zu prüfen"
-                            }
-                        }
-                    }
-
                     // Einen GRETL-Job verarbeiten (im aktuellen Workspace und GRETL-Container)
                     def processProject = { project ->
                         def projectDir = project.dir
@@ -219,13 +142,106 @@ pipeline {
                         }
                     }
 
-                    // GRETL-Jobs pro nodeLabel auf dem passenden Jenkins Agent ausführen
-                    def nodeLabels = projectsByNodeLabel.keySet() as List
-                    if (nodeLabels.isEmpty()) {
-                        echo "Keine GRETL-Jobs mit Task '${taskToRun}' gefunden."
+                    // Kandidaten pro nodeLabel: [nodeLabel: [[dir: ..., multiProject: true|false], ...]]
+                    def projectsByNodeLabel = [:]
+
+                    // Auf dem Standard-Agent: GRETL-Jobs ermitteln und die Jobs ohne abweichendes
+                    // nodeLabel gleich im selben Pod ausführen (kein zweiter Pod und Checkout nötig)
+                    node(defaultNodeLabel) {
+                        stage('GRETL-Jobs ermitteln') {
+                            git url: gitUrl, branch: gitBranch, changelog: false
+
+                            echo "Suche nach GRETL-Jobs mit Task: ${taskToRun}"
+                            def gradleFiles = []
+                            if (params.JOB_FILTER) {
+                                echo "Suche in GRETL-Job mit Namen: ${cleanedName}"
+                                gradleFiles = findFiles(glob: "${cleanedName}/*.gradle").toList()
+                            }
+                            else {
+                                echo "Suche in allen GRETL-Jobs"
+                                gradleFiles = findFiles(glob: "*/*.gradle").toList()
+                            }
+
+                            // Gradle-Dateien pro Verzeichnis zusammenfassen,
+                            // damit jeder GRETL-Job nur einmal verarbeitet wird
+                            def filesByDir = [:]
+                            for (int i = 0; i < gradleFiles.size(); i++) {
+                                def path = gradleFiles[i].path
+                                def projectDir = path.substring(0, path.lastIndexOf('/'))
+                                if (!filesByDir.containsKey(projectDir)) {
+                                    filesByDir[projectDir] = []
+                                }
+                                filesByDir[projectDir].add(path)
+                            }
+                            def projectDirs = filesByDir.keySet() as List
+                            jobsChecked = projectDirs.size()
+                            echo "  Gefundene potentielle GRETL-Jobs: ${jobsChecked}"
+
+                            for (int i = 0; i < projectDirs.size(); i++) {
+                                def projectDir = projectDirs[i]
+                                def files = filesByDir[projectDir]
+
+                                // Multi-Project-Build: Tasks der Subprojekte stehen nicht im Root-Verzeichnis,
+                                // daher immer prüfen. Sonst nur, wenn der Task-Name in einer Gradle-Datei vorkommt.
+                                def multiProject = fileExists("${projectDir}/settings.gradle")
+                                def containsTask = multiProject
+                                for (int j = 0; j < files.size() && !containsTask; j++) {
+                                    containsTask = readFile(file: files[j]).contains(taskToRun)
+                                }
+                                if (!containsTask) {
+                                    continue
+                                }
+
+                                // nodeLabel aus job.properties lesen
+                                def nodeLabel = defaultNodeLabel
+                                def jobPropertiesFile = "${projectDir}/job.properties"
+                                if (fileExists(jobPropertiesFile)) {
+                                    def lines = readFile(file: jobPropertiesFile).readLines()
+                                    for (int j = 0; j < lines.size(); j++) {
+                                        def line = lines[j].trim()
+                                        if (line.startsWith("nodeLabel=")) {
+                                            def value = line.substring(line.indexOf('=') + 1).trim()
+                                            if (value) {
+                                                nodeLabel = value
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!projectsByNodeLabel.containsKey(nodeLabel)) {
+                                    projectsByNodeLabel[nodeLabel] = []
+                                }
+                                projectsByNodeLabel[nodeLabel].add([dir: projectDir, multiProject: multiProject])
+                            }
+
+                            def nodeLabelsFound = projectsByNodeLabel.keySet() as List
+                            for (int i = 0; i < nodeLabelsFound.size(); i++) {
+                                echo "  Agent '${nodeLabelsFound[i]}': ${projectsByNodeLabel[nodeLabelsFound[i]].size()} GRETL-Job(s) zu prüfen"
+                            }
+                            if (nodeLabelsFound.isEmpty()) {
+                                echo "Keine GRETL-Jobs mit Task '${taskToRun}' gefunden."
+                            }
+                        }
+
+                        def defaultProjects = projectsByNodeLabel[defaultNodeLabel]
+                        if (defaultProjects) {
+                            stage("Tasks ausführen: ${defaultNodeLabel}") {
+                                container('gretl') {
+                                    for (int j = 0; j < defaultProjects.size(); j++) {
+                                        processProject(defaultProjects[j])
+                                    }
+                                }
+                            }
+                        }
                     }
+
+                    // GRETL-Jobs mit abweichendem nodeLabel auf dem passenden Jenkins Agent ausführen
+                    def nodeLabels = projectsByNodeLabel.keySet() as List
                     for (int i = 0; i < nodeLabels.size(); i++) {
                         def nodeLabel = nodeLabels[i]
+                        if (nodeLabel == defaultNodeLabel) {
+                            continue    // bereits oben ausgeführt
+                        }
                         def projects = projectsByNodeLabel[nodeLabel]
 
                         stage("Tasks ausführen: ${nodeLabel}") {
