@@ -1,0 +1,34 @@
+// Tests für Jenkinsfiles (siehe README.md). Kein GRETL-Job.
+plugins {
+    id 'groovy'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.jenkins-ci.org/public/' }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    testImplementation 'com.lesfurets:jenkins-pipeline-unit:1.32'
+    testImplementation 'org.codehaus.groovy:groovy-all:2.4.21'     // wie in Jenkins
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+def repoRoot = file('../../..')
+
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'repoRoot', repoRoot.absolutePath
+    inputs.file(new File(repoRoot, 'agi_suchindex_pub_feature/Jenkinsfile'))
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+}
