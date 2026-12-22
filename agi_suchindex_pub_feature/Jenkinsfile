@@ -28,8 +28,9 @@ pipeline {
             steps {
                 script {
                     def taskToRun = params.TASK_NAME.trim()
-                    def gradleCommand = 'gretl'         //gradle command in der GRETL-Umgebung
-                    def defaultNodeLabel = env.NODE_LABEL ?: 'gretl'
+                    def gradleCommand = 'gretl'                         //gradle command in der GRETL-Umgebung
+                    def defaultNodeLabel = env.NODE_LABEL ?: 'gretl'    //Namen des default pod templates
+                    def agentWaitMinutes = 2                            //max. Wartezeit auf einen Agent mit abweichendem nodeLabel
                     def gitUrl = "${env.GIT_REPO_URL}"
                     def gitBranch = "${params.BRANCH ?: 'main'}"
 
@@ -52,7 +53,7 @@ pipeline {
                     // Statistik
                     def jobsChecked = 0
                     def jobsFound = 0
-                    def jobsErrors = 0
+                    def failedJobs = []         // Verzeichnisse der fehlerhaften bzw. nicht ausgeführten GRETL-Jobs
                     def tasksFound = 0
                     def tasksExecuted = 0
 
@@ -119,9 +120,10 @@ pipeline {
                             else {
                                 echo "❌ Default-Tasks nicht verfügbar in ${projectDir}"
                                 if (project.multiProject) {
-                                    //some multi build project do not provide default tasks: do nothing
+                                    //some multi build projects do not provide default tasks: do nothing
                                 }
                                 else {
+                                    failedJobs.add(projectDir)
                                     currentBuild.result = 'FAILURE'
                                 }
                                 return
@@ -154,6 +156,7 @@ pipeline {
                                         abortBuild(e)
                                     }
                                     echo "❌ Fehler beim Ausführen von Task(s) in ${projectDir}: ${e.message}"
+                                    failedJobs.add(projectDir)
                                     currentBuild.result = 'FAILURE'
                                 }
                             }
@@ -163,11 +166,40 @@ pipeline {
                                 abortBuild(e)
                             }
                             echo "❌ Fehler beim Verarbeiten des GRETL-Jobs in ${projectDir}: ${e.message}"
-                            jobsErrors++
+                            failedJobs.add(projectDir)
                             if (!project.multiProject) {
                                 currentBuild.result = 'FAILURE'
                             }
                         }
+                    }
+
+                    // Anzahl bereits verarbeiteter GRETL-Jobs pro nodeLabel
+                    def processedByNodeLabel = [:]
+
+                    // Alle GRETL-Jobs eines nodeLabels auf dem aktuellen Agent verarbeiten
+                    def runProjects = { nodeLabel, projects ->
+                        echo "🖥️ GRETL-NodeLabel = ${nodeLabel}"
+                        container('gretl') {
+                            withEnv(processingDbPlaceholders) {
+                                for (int j = 0; j < projects.size(); j++) {
+                                    processProject(projects[j])
+                                    processedByNodeLabel[nodeLabel] = j + 1
+                                }
+                            }
+                        }
+                    }
+
+                    // Agent-Problem (z.B. Checkout, Container-Start): Build als fehlerhaft markieren,
+                    // aber mit den übrigen nodeLabels weitermachen
+                    def handleAgentError = { Throwable e, nodeLabel, projects ->
+                        if (isBuildAbort(e)) {
+                            abortBuild(e)
+                        }
+                        echo "❌ Fehler auf Agent '${nodeLabel}': ${e.message}"
+                        for (int j = (processedByNodeLabel[nodeLabel] ?: 0); j < projects.size(); j++) {
+                            failedJobs.add("${projects[j].dir} (nicht ausgeführt, Agent '${nodeLabel}')".toString())
+                        }
+                        currentBuild.result = 'FAILURE'
                     }
 
                     // Kandidaten pro nodeLabel: [nodeLabel: [[dir: ..., multiProject: true|false], ...]]
@@ -177,6 +209,7 @@ pipeline {
                     // nodeLabel gleich im selben Pod ausführen (kein zweiter Pod und Checkout nötig)
                     node(defaultNodeLabel) {
                         stage('GRETL-Jobs ermitteln') {
+                            // git checkout
                             git url: gitUrl, branch: gitBranch, changelog: false
 
                             echo "Suche nach GRETL-Jobs mit Task: ${taskToRun}"
@@ -258,15 +291,11 @@ pipeline {
 
                         def defaultProjects = projectsByNodeLabel[defaultNodeLabel]
                         if (defaultProjects) {
-
-                            echo "🖥️ GRETL-NodeLabel = ${defaultNodeLabel}"
                             stage("Tasks ausführen: ${defaultNodeLabel}") {
-                                container('gretl') {
-                                    withEnv(processingDbPlaceholders) {
-                                        for (int j = 0; j < defaultProjects.size(); j++) {
-                                            processProject(defaultProjects[j])
-                                        }
-                                    }
+                                try {
+                                    runProjects(defaultNodeLabel, defaultProjects)
+                                } catch (Exception e) {
+                                    handleAgentError(e, defaultNodeLabel, defaultProjects)
                                 }
                             }
                         }
@@ -282,16 +311,33 @@ pipeline {
                         def projects = projectsByNodeLabel[nodeLabel]
 
                         stage("Tasks ausführen: ${nodeLabel}") {
-                            node(nodeLabel) {
-                                git url: gitUrl, branch: gitBranch, changelog: false
-                                echo "🖥️ GRETL-NodeLabel = ${nodeLabel}"
-                                container('gretl') {
-                                    withEnv(processingDbPlaceholders) {
-                                        for (int j = 0; j < projects.size(); j++) {
-                                            processProject(projects[j])
+                            try {
+                                // Zuerst nur prüfen, ob der Agent verfügbar ist. Sonst würde der Build z.B. bei einem
+                                // falschen nodeLabel bis zum globalen Timeout warten. Das Timeout umfasst
+                                // absichtlich nicht die Ausführung der GRETL-Jobs.
+                                def waitStart = System.currentTimeMillis()
+                                try {
+                                    timeout(time: agentWaitMinutes, unit: 'MINUTES') {
+                                        node(nodeLabel) {
+                                            echo "Agent '${nodeLabel}' ist verfügbar"
                                         }
                                     }
+                                } catch (Exception e) {
+                                    // Timeout und Build-Abbruch werfen dieselbe Exception: anhand der Wartezeit unterscheiden
+                                    if (System.currentTimeMillis() - waitStart >= agentWaitMinutes * 60 * 1000) {
+                                        error("Agent '${nodeLabel}' nach ${agentWaitMinutes} Minuten nicht verfügbar")
+                                    }
+                                    throw e
                                 }
+
+                                node(nodeLabel) {
+                                    // git checkout
+                                    git url: gitUrl, branch: gitBranch, changelog: false
+
+                                    runProjects(nodeLabel, projects)
+                                }
+                            } catch (Exception e) {
+                                handleAgentError(e, nodeLabel, projects)
                             }
                         }
                     }
@@ -304,10 +350,19 @@ pipeline {
                     }
                     echo "Gefundene GRETL-Jobs: ${jobsChecked}"
                     echo "GRETL-Jobs mit Task '${taskToRun}': ${jobsFound}"
-                    echo "  davon fehlerhafte GRETL-Jobs: ${jobsErrors}"
+                    echo "Fehlerhafte GRETL-Jobs: ${failedJobs.size()}"
+                    for (int i = 0; i < failedJobs.size(); i++) {
+                        echo "  ❌ ${failedJobs[i]}"
+                    }
                     echo "Geplante auszuführende Tasks:  ${tasksFound}"
                     echo "Erfolgreich ausgeführte Tasks: ${tasksExecuted}"
                     echo "===================================================="
+
+                    // Nichts gefunden (z.B. Tippfehler in JOB_FILTER_NAME oder TASK_NAME): nicht als Erfolg melden
+                    if (tasksFound == 0 && failedJobs.isEmpty()) {
+                        echo "⚠️ Keine passenden Tasks gefunden. Bitte TASK_NAME und JOB_FILTER_NAME prüfen."
+                        currentBuild.result = 'UNSTABLE'
+                    }
                 }
             }
         }
