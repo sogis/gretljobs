@@ -1,6 +1,6 @@
 SELECT
     verkehrsmittel,
-    'Platzhalter' AS verkehrsmittel_txt
+    'Platzhalter' AS verkehrsmittel_txt,
     tunnel,
     'Platzhalter' AS tunnel_txt,
     geometrie
