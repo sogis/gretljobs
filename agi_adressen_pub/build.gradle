@@ -1,7 +1,7 @@
 import ch.so.agi.gretl.tasks.*
 import ch.so.agi.gretl.api.TransferSet
 
-defaultTasks 'updateSearchIndex'
+defaultTasks 'transferAgiAdressenPub', 'updateSearchIndex'
 
 task transferAgiAdressenEdit(type: Db2Db){
     sourceDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
@@ -23,7 +23,7 @@ task transferAgiAdressenPub(type: Db2Db){
 }
 
 task updateSearchIndex(type: SqlExecutor){
-    dependsOn 'transferAgiAdressenPub'
+    mustRunAfter 'transferAgiAdressenPub'
     def layerName = 'ch.so.agi.gebaeudeadressen.strassenachse_suche'
 
     database = [dbUriPub, dbUserPub, dbPwdPub]
