@@ -1,0 +1,46 @@
+import ch.so.agi.gretl.tasks.*
+import ch.so.agi.gretl.api.TransferSet
+
+apply plugin: 'ch.so.agi.gretl'
+
+description = 'Publikation der nachteiligen Nutzungen im Wald vom Erfassungs- ins Publikationsschema'
+
+defaultTasks 'validatePub'
+
+def dbSchemaEdit = 'awjf_nachteilige_nutzung_v1'
+def dbSchemaPub = 'awjf_nachteilige_nutzung_pub_v1'
+def iliModelEdit = 'SO_AWJF_Nachteilige_Nutzung_20261014'
+def iliModelPub = 'SO_AWJF_Nachteilige_Nutzung_Publikation_20261014'
+
+tasks.register('validateEdit', Ili2pgValidate) {
+    description = 'Daten im Erfassungsschema validieren'
+
+    database = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    models = iliModelEdit
+    dbschema = dbSchemaEdit
+}
+
+tasks.register('transferPub', Db2Db) {
+    dependsOn 'validateEdit'
+    description = 'Nachteilige Nutzungen pro Punkt bzw. Fläche denormalisiert ins Publikationsschema überführen und mit Gemeinden, Forstkreisen und Forstrevieren ergänzen'
+
+    sourceDb = [dbUriEdit, dbUserEdit, dbPwdEdit]
+    targetDb = [dbUriPub, dbUserPub, dbPwdPub]
+    transferSets = [
+        new TransferSet('awjf_nachteilige_nutzung_pub_flaeche.sql', 'awjf_nachteilige_nutzung_pub_v1.flaeche', true),
+        new TransferSet('awjf_nachteilige_nutzung_pub_punkt.sql', 'awjf_nachteilige_nutzung_pub_v1.punkt', true)
+    ]
+
+    doLast {
+        println "Daten von ${dbSchemaEdit} nach ${dbSchemaPub} überführt."
+    }
+}
+
+tasks.register('validatePub', Ili2pgValidate) {
+    dependsOn 'transferPub'
+    description = 'Daten im Publikationsschema validieren'
+
+    database = [dbUriPub, dbUserPub, dbPwdPub]
+    models = iliModelPub
+    dbschema = dbSchemaPub
+}
